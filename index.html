@@ -33,6 +33,12 @@ body.cine #hud>*:not(#banner){opacity:0!important}body.cine::before,body.cine::a
 </style>
 </head>
 <body>
+<div id="mobilenote" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(14,13,12,.96);color:#eee;font-family:Barlow,system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:28px">
+<div style="max-width:440px"><div style="font:700 40px 'Barlow Condensed',sans-serif;letter-spacing:.02em;margin-bottom:10px">Last <span style="color:#f2c14e">stand</span></div>
+<p style="font-size:18px;line-height:1.5;margin:0 0 18px">This game is made for a computer with a keyboard and mouse. It can't be played on a phone or tablet. Please open this page on a desktop or laptop.</p>
+<button onclick="document.getElementById('mobilenote').style.display='none'" style="font:600 16px Barlow,sans-serif;padding:12px 22px;border-radius:6px;border:1px solid #666;background:#2a2826;color:#eee">Back to menu</button></div></div>
+<script>(function(){var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches,fine=window.matchMedia&&matchMedia('(any-pointer: fine)').matches,ua=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);window.IS_MOBILE=!!(ua||(touch&&coarse&&!fine));})();</script>
+
 <canvas id="c"></canvas>
 
 <style>
@@ -470,9 +476,10 @@ const panelMat=std({color:0x000000,emissive:0xfff0d8,emissiveIntensity:1.4});
 const feMat=std({color:0x2b2d30,metalness:0.7,roughness:0.5});
 /* z of the bridge from the top landing onto the roof, same sums as fireEscape */function FE_LZ(bz,top){const N=10,rise=top/(Math.ceil(top/(N*0.3))*N),run=0.42,fl=N*run,za=bz-fl/2-0.7;let y=0,k=0;while(y<top-0.01){for(let i=0;i<N&&y<top-0.01;i++)y=Math.min(top,y+rise);k++;}return (k%2===1)?za+fl+0.7:za-0.7;}
 const FE_LIST=[];function fireEscape(bx,bz,w,d,top,side){FE_LIST.push([bx+side*(w/2+1.05),bz,top,side]);const x0=bx+side*(w/2+1.05),N=10,rise=top/(Math.ceil(top/(N*0.3))*N)/* every flight is full, so each one ends right at its landing: no gap below the top landing */,run=0.42,fl=N*run,za=bz-fl/2-0.7,lanes=[0.5,-0.5];let y=0,k=0;
-  addBox(x0,za-0.8,2,0.08,1.6,feMat,-0.08,1);
-  while(y<top-0.01){const up=k%2===0,lane=x0+side*lanes[k%2],y0=y;let nI=0;for(let i=0;i<N&&y<top-0.01;i++){nI++;y=Math.min(top,y+rise);const zz=up?za+run*(i+0.5):za+fl-run*(i+0.5);addBox(lane,zz,0.8,0.07,run,feMat,y-0.07,1);}
-    const lz=up?za+fl+0.7:za-0.7;addBox(x0+side*0.075,lz,1.75,0.07,1.4,feMat,y>=top-0.001?top-0.055:y-0.07,1);/* starts just clear of the roof's edge slab, so the two never overlap and flicker */
+  addBox(x0,za-0.8,2,0.08,1.6,feMat,-0.08,1);const climb=[new V3(x0+side*lanes[0],0,za-1.4),new V3(x0+side*lanes[0],0,za-0.2)];/* a walking route up every flight, for the soldiers who come up after you */
+  while(y<top-0.01){const up=k%2===0,lane=x0+side*lanes[k%2],y0=y;let nI=0;if(k>0)climb.push(new V3(lane,y0,up?za-0.2:za+fl+0.2));for(let i=0;i<N&&y<top-0.01;i++){nI++;y=Math.min(top,y+rise);const zz=up?za+run*(i+0.5):za+fl-run*(i+0.5);addBox(lane,zz,0.8,0.07,run,feMat,y-0.07,1);}
+    {const ez=up?za+nI*run:za+fl-nI*run;climb.push(new V3(lane,y,ez));}
+    const lz=up?za+fl+0.7:za-0.7;climb.push(new V3(lane,y>=top-0.001?top:y,lz));addBox(x0+side*0.075,lz,1.75,0.07,1.4,feMat,y>=top-0.001?top-0.055:y-0.07,1);/* starts just clear of the roof's edge slab, so the two never overlap and flicker */
     /* landing guard rail: outer side and far end, solid so you can't step off */{const ly=y>=top-0.001?top:y,ez=up?lz+0.68:lz-0.68,rm=(x,z,w,d)=>{const r=new THREE.Mesh(new THREE.BoxGeometry(w,0.05,d),feMat);r.position.set(x,ly+0.95,z);world.add(r);collider(x,z,Math.max(w,0.12),1.0,Math.max(d,0.12),ly);};
       rm(x0+side*0.93,lz,0.05,1.4);rm(x0,ez,1.86,0.05);for(const [px,pz] of[[x0+side*0.93,ez],[x0+side*0.93,lz-(ez-lz)],[x0,ez]]){const po=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.95,0.05),feMat);po.position.set(px,ly+0.475,pz);world.add(po);}}
     /* handrail follows this flight's slope on its outer edge, held by posts at both ends */{const L=nI*run,dy=y-y0,rx=k%2===0?x0+side*0.93:x0,/* outer flight: rail on the open side; inner flight: rail on the divider between the two flights, clear of both treads */zs=up?za:za+fl,ze=up?za+L:za+fl-L,len=Math.hypot(L,dy);
@@ -484,7 +491,7 @@ const FE_LIST=[];function fireEscape(bx,bz,w,d,top,side){FE_LIST.push([bx+side*(
   // bridge from the last landing onto the roof
   const lz=(k%2===1)?za+fl+0.7:za-0.7;addBox(bx+side*(w/2-0.175),lz,0.85,0.07,1.4,feMat,top-0.06,1);/* spans only the parapet gap, edge to edge with the landing *//* 1.5 cm proud of the roof so the two surfaces never flicker against each other */
   const ps=new THREE.Mesh(new THREE.BoxGeometry(0.1,top,0.1),feMat);ps.position.set(x0+side*0.95,top/2,za-0.7);world.add(ps);const ps2=ps.clone();ps2.position.z=za+fl+0.7;world.add(ps2);
-  const ra=new V3(bx+side*(w/2-2.5),top,lz);ra.stairs=[new V3(x0+side*0.45,top,lz),new V3(bx+side*(w/2+0.1),top,lz)];/* top landing, then the bridge onto the roof */return ra;}
+  const ra=new V3(bx+side*(w/2-2.5),top,lz);ra.stairs=[new V3(x0+side*0.45,top,lz),new V3(bx+side*(w/2+0.1),top,lz)];climb.push(new V3(x0,top,lz),new V3(bx+side*(w/2+0.1),top,lz),new V3(bx+side*(w/2-2.5),top,lz));ra.climb=climb;/* top landing, then the bridge onto the roof */return ra;}
 const lobbies=[];
 function lobbyBuilding(x,z,w,d,h,mat,doorX,doorZ){
   const G=3.6,th=0.35,x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2;
@@ -722,14 +729,14 @@ for(const [x,z] of[[-10.6,-15],[10.6,16],[-16,10.6],[15,-10.6]]){const g=new THR
 }
 /* ---------- collision ---------- */
 const STEP=0.45;
-function collideXZ(p,r,feet,h){
-  for(const b of boxes){if(b.max.y<=feet+STEP||b.min.y>=feet+h)continue;
+function collideXZ(p,r,feet,h,rockWall){
+  for(const b of boxes){if((b.max.y<=feet+STEP&&!(rockWall&&b.rock))||b.min.y>=feet+h)continue;
     const cx=clamp(p.x,b.min.x,b.max.x),cz=clamp(p.z,b.min.z,b.max.z);const dx=p.x-cx,dz=p.z-cz,d2=dx*dx+dz*dz;
     if(d2>=r*r)continue;
     if(d2>1e-8){const d=Math.sqrt(d2);p.x+=dx/d*(r-d);p.z+=dz/d*(r-d);}
     else{const e=[p.x-b.min.x,b.max.x-p.x,p.z-b.min.z,b.max.z-p.z],m=Math.min(...e);
       if(m===e[0])p.x=b.min.x-r;else if(m===e[1])p.x=b.max.x+r;else if(m===e[2])p.z=b.min.z-r;else p.z=b.max.z+r;}}}
-function groundAt(x,z,r,feet){let g=TH?TH(x,z):0;for(const b of boxes){if(b.max.y>feet+STEP||b.max.y<=g)continue;
+function groundAt(x,z,r,feet,noRock){let g=TH?TH(x,z):0;for(const b of boxes){if(noRock&&b.rock)continue;if(b.max.y>feet+STEP||b.max.y<=g)continue;
   if(x>b.min.x-r&&x<b.max.x+r&&z>b.min.z-r&&z<b.max.z+r)g=b.max.y;}return g;}
 const inBox=p=>{for(const b of boxes)if(p.x>b.min.x&&p.x<b.max.x&&p.y>b.min.y&&p.y<b.max.y&&p.z>b.min.z&&p.z<b.max.z)return true;return false;};
 
@@ -811,6 +818,7 @@ function makeGun(type='ar'){
   const fore=new THREE.Object3D();fore.position.set(0,type==='pistol'?-0.06:0.005,foreZ);g.add(fore);
   return {g,muzzle,flash,grip,fore,sightY,type};}
 // first-person viewmodels (gun + gloved hands)
+/* a gloved hand built like a real one: palm, four three-joint fingers and a two-joint thumb, curled round what it holds */
 function fpArms(gun){const GG=gun.g,gz=gun.grip.position.z;let fz=gun.fore.position.z;if(GG.userData.arms){GG.remove(GG.userData.arms);GG.userData.arms=null;}
   // find the real underside of the handguard at the support-hand spot, so the glove sits on the outside of the gun instead of inside it
   let fy=gun.fore.position.y,lo=1e9;{GG.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(GG.matrixWorld).invert(),v=new V3();GG.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position,m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);for(let i=0;i<a.count;i+=1){v.fromBufferAttribute(a,i).applyMatrix4(m);if(Math.abs(v.z-fz)<0.03&&Math.abs(v.x)<0.04&&v.y<lo)lo=v.y;}});if(lo<0.5&&lo>-0.3)fy=lo+0.033;}
@@ -819,15 +827,15 @@ function fpArms(gun){const GG=gun.g,gz=gun.grip.position.z;let fz=gun.fore.posit
   const joint=(p,r)=>{const j=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),M.sleeve);j.position.copy(p);G.add(j);};
   // forearm, elbow and upper arm continue down out of view so no open sleeve end shows when you look down
   seg(new V3(0.0,-0.06,gz+0.04),new V3(0.11,-0.2,gz+0.35),0.04,0.054,M.sleeve);joint(new V3(0.11,-0.2,gz+0.35),0.056);seg(new V3(0.11,-0.2,gz+0.35),new V3(0.2,-0.55,gz+0.55),0.056,0.066,M.sleeve);
-  const h=new THREE.Mesh(new THREE.CapsuleGeometry(0.036,0.06,4,10),M.glove);h.position.set(0.012,-0.05,gz-0.005);h.rotation.x=0.35;G.add(h);for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(0.012,0.035,4,8),M.glove);f.position.set(-0.022,-0.04-i*0.022,gz-0.025);f.rotation.set(0,0,1.3);G.add(f);}
+  const h=new THREE.Mesh(new THREE.CapsuleGeometry(0.036,0.06,4,10),M.glove);h.position.set(0.012,-0.05,gz-0.005);h.rotation.x=0.35;G.add(h);for(let i=0;i<3;i++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(0.0075,0.04,4,8),M.glove);f.position.set(-0.022,-0.04-i*0.022,gz-0.025);f.rotation.set(0,0,1.3);G.add(f);}
   if(gun.type==='pistol'){const h2=new THREE.Mesh(new THREE.CapsuleGeometry(0.03,0.05,4,10),M.glove);h2.position.set(-0.02,-0.05,gz-0.02);h2.rotation.set(0.35,0,0.5);G.add(h2);
     seg(new V3(-0.03,-0.07,gz+0.02),new V3(-0.15,-0.22,gz+0.33),0.04,0.054,M.sleeve);joint(new V3(-0.15,-0.22,gz+0.33),0.056);seg(new V3(-0.15,-0.22,gz+0.33),new V3(-0.25,-0.55,gz+0.55),0.056,0.066,M.sleeve);return;}
   const fzA=fz;fz=gz+(fz-gz)*0.62;
   seg(new V3(-0.01,fy-0.03,fz+0.04),new V3(-0.17,-0.17,fz+0.27),0.04,0.054,M.sleeve);joint(new V3(-0.17,-0.17,fz+0.27),0.056);seg(new V3(-0.17,-0.17,fz+0.27),new V3(-0.3,-0.55,fz+0.5),0.056,0.066,M.sleeve);
   // support hand: a gloved hand cupping the underside of the handguard from the left, thumb along the top edge; no loose finger pieces
   const hand=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),M.glove);hand.scale.set(0.042,0.03,0.062);hand.position.set(-0.022,fy-0.038,fz+0.005);hand.rotation.z=-0.35;G.add(hand);
-  const knuck=new THREE.Mesh(new THREE.CapsuleGeometry(0.017,0.07,4,10),M.glove);knuck.rotation.x=Math.PI/2;knuck.position.set(-0.035,fy-0.012,fz);G.add(knuck);
-  const th=new THREE.Mesh(new THREE.CapsuleGeometry(0.012,0.04,4,8),M.glove);th.rotation.x=Math.PI/2;th.position.set(-0.026,fy+0.016,fz+0.045);G.add(th);
+  const knuck=new THREE.Mesh(new THREE.CapsuleGeometry(0.011,0.07,4,10),M.glove);knuck.rotation.x=Math.PI/2;knuck.position.set(-0.035,fy-0.012,fz);G.add(knuck);
+  const th=new THREE.Mesh(new THREE.CapsuleGeometry(0.008,0.045,4,8),M.glove);th.rotation.x=Math.PI/2;th.position.set(-0.026,fy+0.016,fz+0.045);G.add(th);
   const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.044,0.046,0.04,16),M.glove);cuff.position.set(-0.03,fy-0.045,fz+0.07);cuff.rotation.x=1.25;G.add(cuff);}
 function makeCaches(){const crateM=std({color:0x3f4632,roughness:0.75,map:M.walk.map}),band=std({color:0xb8952e,roughness:0.6});let wi=0;const wl=['smg','shotgun','sniper','lmg'];
   for(const c of caches){const g=new THREE.Group();g.position.copy(c.p);
@@ -1157,12 +1165,12 @@ function playerCont(){for(const c of OPEN_C)if(Math.abs(P.pos.x-c.x)<c.hx&&Math.
 function contMouth(c,d){return new V3(c.x+c.ox*(c.hx+d),0,c.z+c.oz*(c.hz+d));}
 function spawnEnemy(heavy,at){const pcS=at?null:playerCont();
   let p=at?at.clone():null;if(p){const t0=p.clone();for(let k=0;k<16&&inBox(new V3(p.x,(TH?TH(p.x,p.z):0)+1,p.z));k++){const an=k*2.4,r=2+k*0.8;p.set(t0.x+Math.cos(an)*r,t0.y,t0.z+Math.sin(an)*r);}}if(!p)for(let t=0;t<30;t++){const s=spawnPts[Math.floor(Math.random()*spawnPts.length)];let c=new V3(s[0]+R(-3,3),1,s[1]+R(-3,3));if(pcS&&t<24){const m=contMouth(pcS,R(20,38)),l=R(-9,9);c=new V3(m.x+pcS.oz*l,1,m.z+pcS.ox*l);}
-    if(inBox(c)||c.distanceTo(P.pos)<=32)continue;c.y=groundAt(c.x,c.z,0.2,(TH?TH(c.x,c.z):0)+1.5);
+    if(inBox(c)||c.distanceTo(P.pos)<=32)continue;c.y=groundAt(c.x,c.z,0.2,(TH?TH(c.x,c.z):0)+1.5,true);
     // appear out of the player's sight (around a corner or behind cover) when possible
     if(t<22&&los(new V3(c.x,c.y+1.5,c.z),camera.position))continue;p=c;break;}
   if(!p)return false;
   const C=makeChar(heavy?'heavy':'foe');
-  const e={...C,heavy,hp:(heavy?320:100)*D().hp,pos:new V3(p.x,groundAt(p.x,p.z,0.2,(TH?TH(p.x,p.z):0)+1.5),p.z),vel:new V3(),fireT:R(1,2.5),burst:0,strafe:Math.random()<0.5?1:-1,losT:0,los:false,stuck:0,detour:0,dDir:new V3(),yaw:0,pitch:0,fwd:new V3()};
+  const e={...C,heavy,hp:(heavy?320:100)*D().hp,pos:new V3(p.x,groundAt(p.x,p.z,0.2,(TH?TH(p.x,p.z):0)+1.5,true),p.z),vel:new V3(),fireT:R(1,2.5),burst:0,strafe:Math.random()<0.5?1:-1,losT:0,los:false,stuck:0,detour:0,dDir:new V3(),yaw:0,pitch:0,fwd:new V3()};
   const mk=(geo,head)=>{const m=new THREE.Mesh(geo,hitMat);m.visible=false;m.userData={e,head};scene.add(m);hitMeshes.push(m);return m;};
   e.hb={head:mk(new THREE.SphereGeometry(0.14,8,6),true),chest:mk(new THREE.BoxGeometry(0.46,0.62,0.32),false),lu:mk(unitBox,false),ll:mk(unitBox,false),ru:mk(unitBox,false),rl:mk(unitBox,false)};
   if(curAtm==='night'||curAtm==='rain'||curAtm==='dusk')e.model.traverse(o=>{if(o.name==='lamp'){o.material.emissiveIntensity=curAtm==='dusk'?3:6;}});
@@ -1238,14 +1246,14 @@ function updEnemies(dt){if((sweepT-=dt)<0){sweepT=2;sweepOrphans();}
     if(Math.random()<dt*0.3)e.strafe*=-1;
     e.vel.lerp(want.multiplyScalar(spd),1-Math.exp(-5*dt));
     const ox=p.x,oz=p.z;p.x+=e.vel.x*dt;p.z+=e.vel.z*dt;
-    if(e.perch){p.x=ox;p.z=oz;e.vel.set(0,0,0);}else collideXZ(p,0.55,p.y,1.8);if(!e.perch){p.z=clamp(p.z,BND.z0,BND.z1);const cx=BND.road?roadX(p.z):0;p.x=clamp(p.x,cx+BND.x0,cx+BND.x1);}
+    if(e.perch){p.x=ox;p.z=oz;e.vel.set(0,0,0);}else collideXZ(p,0.55,p.y,1.8,true);if(!e.perch){p.z=clamp(p.z,BND.z0,BND.z1);const cx=BND.road?roadX(p.z):0;p.x=clamp(p.x,cx+BND.x0,cx+BND.x1);}
     const moved=Math.hypot(p.x-ox,p.z-oz),exp=e.vel.length()*dt;
     if(exp>0.01&&moved<exp*0.35){e.stuck+=dt;if(e.stuck>0.5){e.stuck=0;e.detour=R(1,2.2);e.dDir.copy(side).multiplyScalar(Math.random()<0.5?1:-1).addScaledVector(to,0.2).normalize();}}else e.stuck=0;
     e.wd=(e.wd||0)+dt;if(!e.perch&&e.wd>(RAINF?5:8)){const prog=e.wp0?Math.hypot(p.x-e.wp0.x,p.z-e.wp0.z):99;if(e.wp0&&prog<3&&(!e.los||(RAINF&&dist>28))&&dist>22){let q=null;for(let t=0;t<25&&!q;t++){/* in the Hoh a soldier stuck on a slope rejoins the trail patrols */const s2=RAINF&&passPts.length?(()=>{const pp=passPts[Math.floor(Math.random()*passPts.length)];return [pp.x,pp.z];})():spawnPts[Math.floor(Math.random()*spawnPts.length)],c2=new V3(s2[0]+R(-3,3),1,s2[1]+R(-3,3));const dd=c2.distanceTo(P.pos);if(!inBox(c2)&&dd>22&&dd<Math.max(40,dist-10)&&!(RAINF&&slopeAt(c2.x,c2.z)>0.5))q=c2;}
-        if(!q){for(let t=0;t<12&&!q;t++){const a=Math.random()*6.28;const c2=new V3(P.pos.x+Math.cos(a)*30,1,P.pos.z+Math.sin(a)*30);if(!inBox(c2)&&!(RAINF&&(slopeAt(c2.x,c2.z)>0.5||hohClear(c2.x,c2.z,-8))))q=c2;}}if(q){p.x=q.x;p.z=q.z;p.y=groundAt(q.x,q.z,0.2,(TH?TH(q.x,q.z):0)+1.5);/* a stuck soldier is moved to another street spot, never dropped onto a roof */}}e.wd=0;e.wp0=p.clone();}
-    if(!e.perch){const g=groundAt(p.x,p.z,0.2,p.y);/* Overwatch: the street squads stay in the streets; only the scripted climbers come up the fire escape */if(mission&&mission.id==='m3b'&&g>0.6&&!e.climber){p.x=ox;p.z=oz;}else if(RAINF&&slopeAt(p.x,p.z)>0.7&&TH(p.x,p.z)>TH(ox,oz)){p.x=ox;p.z=oz;/* Hoh: soldiers don't scramble up the steep valley walls */}else p.y+=(g-p.y)*Math.min(1,dt*12);}
-    if(e.climber&&!e.arrived&&LV.roof&&LV.roof.stairs){/* walk off the top landing, over the bridge and onto the roof */const rf=LV.roof,path=[rf.stairs[1],rf];e.ci=e.ci||0;const t=path[e.ci],dx=t.x-ox,dz=t.z-oz,dl=Math.hypot(dx,dz);
-      if(dl<0.3){e.ci++;if(e.ci>=path.length)e.arrived=true;}const sp=Math.min(dl,2.2*dt);p.x=ox+(dl?dx/dl*sp:0);p.z=oz+(dl?dz/dl*sp:0);p.y=rf.y;e.vel.set(dl?dx/dl*2.2:0,0,dl?dz/dl*2.2:0);}
+        if(!q){for(let t=0;t<12&&!q;t++){const a=Math.random()*6.28;const c2=new V3(P.pos.x+Math.cos(a)*30,1,P.pos.z+Math.sin(a)*30);if(!inBox(c2)&&!(RAINF&&(slopeAt(c2.x,c2.z)>0.5||hohClear(c2.x,c2.z,-8))))q=c2;}}if(q){p.x=q.x;p.z=q.z;p.y=groundAt(q.x,q.z,0.2,(TH?TH(q.x,q.z):0)+1.5,true);/* a stuck soldier is moved to another street spot, never dropped onto a roof */}}e.wd=0;e.wp0=p.clone();}
+    if(!e.perch){const g=groundAt(p.x,p.z,0.2,p.y,true);/* Overwatch: the street squads stay in the streets; only the scripted climbers come up the fire escape */if(mission&&mission.id==='m3b'&&g>0.6&&!e.climber){p.x=ox;p.z=oz;}else if(RAINF&&slopeAt(p.x,p.z)>0.7&&TH(p.x,p.z)>TH(ox,oz)){p.x=ox;p.z=oz;/* Hoh: soldiers don't scramble up the steep valley walls */}else p.y+=(g-p.y)*Math.min(1,dt*12);}
+    if(e.climber&&!e.arrived&&LV.roof&&LV.roof.stairs){/* climb the fire escape step by step: up each flight, round each landing, over the bridge and onto the roof */const rf=LV.roof,path=rf.climb||[rf.stairs[1],rf];e.ci=e.ci||0;if(e.cy===undefined)e.cy=path[0].y;if((e.climbWait||0)>0){e.climbWait-=dt;p.x=ox;p.z=oz;p.y=e.cy;e.vel.set(0,0,0);}else{const t=path[Math.min(e.ci,path.length-1)],dx=t.x-ox,dy=t.y-e.cy,dz=t.z-oz,dl=Math.hypot(dx,dz),d3=Math.hypot(dx,dy,dz);
+      if(d3<0.12){e.ci++;if(e.ci>=path.length)e.arrived=true;}const sp=Math.min(d3,1.9*dt),k3=d3?sp/d3:0;p.x=ox+dx*k3;p.z=oz+dz*k3;e.cy+=dy*k3;p.y=e.cy;e.vel.set(dl?dx/dl*1.9:0,0,dl?dz/dl*1.9:0);}}
     const ty=(elev&&!e.los&&e.moveYaw!==undefined)?e.moveYaw:Math.atan2(-to.x,-to.z);let dy=ty-e.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.yaw+=dy*Math.min(1,dt*8);
     e.pitch=clamp(Math.atan2(chest.y-(p.y+1.45),dist),-0.55,0.55);e.fwd.set(-Math.sin(e.yaw),0,-Math.cos(e.yaw));
     const near=e.pos.distanceTo(camera.position)<70;
@@ -1311,7 +1319,10 @@ function updPlayer(dt){
   if(keys.Space&&P.onGround){if(crouch){crouch=false;keys.Space=false;}else{const vc=vaultCheck();if(vc){startVault(vc);keys.Space=false;return;}P.vy=6.2;P.onGround=false;}}
   P.vy-=20*dt;P.pos.y+=P.vy*dt;
   const g=groundAt(P.pos.x,P.pos.z,0.25,P.pos.y);
-  if(P.pos.y<=g){if(!P.onGround&&P.vy<-6)landDip=Math.min(0.18,-P.vy*0.02);P.pos.y=g;P.vy=0;P.onGround=true;}
+  if(!P.onGround)P.fallTop=Math.max(P.fallTop??P.pos.y,P.pos.y);
+  if(P.pos.y<=g){if(!P.onGround&&P.vy<-6)landDip=Math.min(0.18,-P.vy*0.02);
+    /* falls hurt: a drop of more than two stories (about 6.4 m) is fatal, one to two stories costs health */if(!P.onGround&&state==='play'&&doneT<=0){const drop=(P.fallTop??g)-g;if(drop>6.4){P.hp=0;die();$('dstat').innerHTML='You fell '+Math.round(drop)+' m. A drop of more than two stories is fatal. Take the stairs.';}else if(drop>3.2){const dmg=Math.round(15+(drop-3.2)/3.2*55);P.hp-=dmg;P.lastHit=clockT;sfx.hurt();shake=Math.max(shake,0.5);$('hurt').style.opacity=0.8;hurtV=1;feed('Hard landing: -'+dmg+' health');if(P.hp<=0){die();$('dstat').innerHTML='The fall was too much.';}}}
+    P.pos.y=g;P.vy=0;P.onGround=true;P.fallTop=g;}
   else if(P.pos.y>g+0.05)P.onGround=false;
   bob+=Math.hypot(P.vel.x,P.vel.z)*dt*(sprint?1.5:1.9);
   // loot fallen soldiers automatically
@@ -1467,14 +1478,14 @@ function reset(){
   for(const e of enemies)clearEnemy(e);for(const e of dying)clearEnemy(e);enemies.length=0;dying.length=0;hitMeshes.length=0;sweepOrphans();
   for(const o of pickups)scene.remove(o.g);pickups.length=0;for(const c of caches)c.cd=0;
   cineT=0;walkT=0;walkSpawned=false;
-  const sp=mission.spawn||LV.spawn;Object.assign(P,{hp:100,vy:0,onGround:true,yaw:sp[3]||0,pitch:0,lastHit:-99});P.pos.set(sp[0],sp[1],sp[2]);P.vel.set(0,0,0);
+  const sp=mission.spawn||LV.spawn;Object.assign(P,{fallTop:undefined,hp:100,vy:0,onGround:true,yaw:sp[3]||0,pitch:0,lastHit:-99});P.pos.set(sp[0],sp[1],sp[2]);P.vel.set(0,0,0);
   if(ride){ride=null;stopEngine();}doorAnim=null;headL.intensity=0;vault=null;crouch=false;crouchT=0;medkit=1;inv={};give('pistol',true);give('ar',true);if(arsenal==='full')for(const k of ORDER)give(k,true);cur='';prevW='';equip('ar');prevW='pistol';swapT=0;
   reloadT=0;score=0;kills=0;wave=0;toSpawn=0;heavies=0;waveDelay=1.5;mouseDown=false;ads=false;startMission();}
 let locked=false,freeMouse=false;
 function lock(){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 function play(){$('topbar').classList.add('on');if(!mission.drive)view=1;initAudio();if(AC&&AC.state==='suspended')AC.resume();state='play';musicStop();
   ['menu','pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.add('on');lock();}
-$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();};
+$('play').onclick=()=>{if(window.IS_MOBILE){$('mobilenote').style.display='flex';return;}if(!loaded)return;loadMission(mission);reset();play();};
 const toMenu=()=>{state='menu';view=1;document.body.classList.remove('drivemode');$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}for(const e of enemies)clearEnemy(e);for(const e of dying)clearEnemy(e);enemies.length=0;dying.length=0;hitMeshes.length=0;if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}try{loadMission(mission);renderMenu();}catch(e){}
   ['pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.remove('on');$('menu').classList.add('on');showScope(false);renderMenu();try{document.exitPointerLock();}catch(e){}};
 $('qmenu').onclick=toMenu;$('dmenu').onclick=toMenu;$('wmenu').onclick=toMenu;
@@ -1838,7 +1849,7 @@ function exitVehicle(){const v=ride;if(doorAnim)return;if(mission.id==='rush'){f
   finishExit(v);}
 function finishExit(v){if(v.rig&&v.rig.driver){v.rig.body.remove(v.rig.driver);v.rig.driver=null;}ride=null;stopEngine();headL.intensity=0;const h=v.g.rotation.y,f=new V3(Math.cos(h),0,-Math.sin(h)),left=new V3(f.z,0,-f.x).multiplyScalar(-1);
   P.pos.copy(v.g.position).addScaledVector(new V3(-f.z,0,f.x).negate(),0).add(new V3(Math.sin(h),0,Math.cos(h)).multiplyScalar(-(v.kind==='car'?2.0:0.8)));
-  P.pos.y=groundAt(P.pos.x,P.pos.z,0.2,1);collideXZ(P.pos,0.36,P.pos.y,1.8);P.vel.set(0,0,0);P.yaw=h-Math.PI/2;P.pitch=0;
+  P.pos.y=groundAt(P.pos.x,P.pos.z,0.2,1);collideXZ(P.pos,0.36,P.pos.y,1.8);P.vel.set(0,0,0);P.fallTop=P.pos.y;P.yaw=h-Math.PI/2;P.pitch=0;
   if(v.kind==='car'){v.vel&&v.vel.set(0,0,0);const L=v.T.L+0.15,W=v.T.W/2+0.05,c=Math.abs(Math.cos(h)),s=Math.abs(Math.sin(h));v.box={min:new V3(v.g.position.x-(c*L+s*W),0,v.g.position.z-(s*L+c*W)),max:new V3(v.g.position.x+(c*L+s*W),1.6,v.g.position.z+(s*L+c*W))};boxes.push(v.box);}}
 function updDoor(dt){const d=doorAnim;if(!d)return;d.t+=dt;const r=d.v.rig;const open=t=>Math.sin(Math.min(1,t)*Math.PI/2);
   let a=0;if(d.t<0.35)a=open(d.t/0.35);else if(d.t<0.6)a=1;else a=1-open((d.t-0.6)/0.35);r.pivot.rotation.y=-1.15*Math.max(0,a);r.pivot.visible=a>0.02;
@@ -2057,7 +2068,7 @@ vec3 rkc=mix(vec3(dot(rk.rgb,vec3(0.3,0.59,0.11))),rk.rgb,0.5)*1.7;diffuseColor*
   const rg=new THREE.DodecahedronGeometry(1,1),rp=rg.attributes.position;for(let i=0;i<rp.count;i++){const f=0.8+hsh(rp.getX(i)*9,rp.getZ(i)*7)*0.45;rp.setXYZ(i,rp.getX(i)*f,rp.getY(i)*f*0.75,rp.getZ(i)*f);}rg.computeVertexNormals();
   const rc=new Float32Array(rp.count*3);for(let i=0;i<rp.count;i++){const up=rg.attributes.normal.getY(i);const s=up>0.55?1:0;rc.set(s?(RAINF?[0.55,0.75,0.38]:[1.25,1.28,1.32]):[0.85,0.85,0.87],i*3);/* moss tops in the rain forest, snow caps on the pass */}rg.setAttribute('color',new THREE.BufferAttribute(rc,3));
   /* a low boulder is a mound you can climb onto, step by step; only big rocks are walls */
-  const rockCol=(x,z,w,h,d)=>{const m=Math.max(w,d)*0.95;w=d=m;/* rocks are turned every way, so block the whole footprint */if(h>2.4){collider(x,z,w,h,d);return;}const n=Math.max(1,Math.ceil(h/0.4));for(let i=0;i<n;i++){const f=1-0.7*i/n;collider(x,z,w*f,h*(i+1)/n,d*f);}};
+  const rockCol=(x,z,w,h,d)=>{const n0=boxes.length;const m=Math.max(w,d)*0.95;w=d=m;/* rocks are turned every way, so block the whole footprint */if(h>2.4){collider(x,z,w,h,d);}else{const n=Math.max(1,Math.ceil(h/0.4));for(let i=0;i<n;i++){const f=1-0.7*i/n;collider(x,z,w*f,h*(i+1)/n,d*f);}}for(let i=n0;i<boxes.length;i++)boxes[i].rock=true;/* soldiers walk round rocks, never stand on them */};
   const NR=320,im=new THREE.InstancedMesh(rg,std({vertexColors:true,roughness:0.95,map:tex('boulder_c.jpg',true,1.5,1.5),normalMap:tex('boulder_n.jpg',false,1.5,1.5),color:0xd0d0d0}),NR),m4=new THREE.Matrix4(),q=new Q();let k=0;
   for(let t=0;t<2000&&k<NR;t++){const a=rnd()*6.28,r=k<40?R(20,55):R(56,240),x=Math.cos(a)*r,z=Math.sin(a)*r;if(r<56&&(!free(x,z,2,2,1)||Math.hypot(x,z-46)<10||Math.abs(x)<5))continue;
     const s=r<56?R(0.6,1.4):R(1,7);if(r>=56&&z>40&&z<350&&Math.abs(x-roadX(z))<12+s*1.6)continue;if(RAINF&&Math.abs(x)<16&&z<-50&&z>-138)continue;if(RAINF&&hohClear(x,z,s*1.6))continue;/* no boulders in the river or on the trail */q.setFromEuler(new THREE.Euler(rnd()*0.25,rnd()*6,rnd()*0.15));/* boulders sit flat on the ground: no tilted slabs hanging overhead */m4.compose(new V3(x,(RAINF?treeY(x,z)-s*0.35:mountainH(x,z)+s*0.25),z),q,new V3(s*R(1,1.6),s,s*R(0.8,1.3)));im.setMatrixAt(k++,m4);if(r>=56){rockCol(x,z,s*1.6,RAINF?s*0.75:s*1.0,s*1.4);if(Math.abs(x-roadX(z))<70){const c=new THREE.Mesh(new THREE.SphereGeometry(s*0.95,8,6),coverMat);c.position.set(x,mountainH(x,z)+s*0.25,z);c.scale.set(1.25,0.75,1.0);c.visible=false;world.add(c);c.updateMatrixWorld(true);solids.push(c);}}if(r<56){rockCol(x,z,s*1.4,RAINF?s*0.75:s*0.8,s*1.2);const c=new THREE.Mesh(new THREE.SphereGeometry(s*0.95,8,6),coverMat);c.position.set(x,mountainH(x,z)+s*0.25,z);c.scale.set(1.25,0.75,1.0);c.visible=false;world.add(c);c.updateMatrixWorld(true);solids.push(c);}}
@@ -3089,7 +3100,9 @@ let roofW=0;function roofShooters(n){roofW++;const rf=LV.roof;if(!rf)return;cons
     /* try several spots on this roof: a few meters in from the edge facing you, on flat roof (not a vent or unit), inside the play area */
     for(let a=0;a<10&&!ok;a++){const inset=3.5+a*0.6;px=cx+tx/tl*((b.max.x-b.min.x)/2-inset);pz=cz+tz/tl*((b.max.z-b.min.z)/2-inset);const sl=R(-0.7,0.7);px+=-tz/tl*sl*((b.max.x-b.min.x)/2-4);pz+=tx/tl*sl*((b.max.z-b.min.z)/2-4);
       px=clamp(px,b.min.x+3,b.max.x-3);pz=clamp(pz,b.min.z+3,b.max.z-3);if(Math.hypot(px-P.pos.x,pz-P.pos.z)<26||Math.hypot(px-rf.x,pz-rf.z)<26)continue;/* rooftop shooters may stand on buildings beyond the street play area: they never move */
-      top=groundAt(px,pz,0.2,b.max.y+3);if(top<b.max.y-1.6)continue;{/* stand on the roof surface you can see, not on top of the collision box (which can include the parapet) */ray.set(new V3(px,b.max.y+3,pz),new V3(0,-1,0));ray.far=8;const h=ray.intersectObjects(world.children,true).find(x=>x.object.visible&&x.object.material&&x.object.material.visible!==false&&!(x.object.isSprite));ray.far=Infinity;if(h)top=Math.min(top,h.point.y);}if([[1,0],[-1,0],[0,1],[0,-1]].some(([ox,oz])=>Math.abs(groundAt(px+ox,pz+oz,0.2,b.max.y+3)-top)>0.4))continue;ok=true;}
+      {/* stand on the roof surface you can see: the first thing straight below, which must be the roof itself (not an AC unit, duct or parapet), with nothing tall within 1.5 m */ray.set(new V3(px,b.max.y+8,pz),new V3(0,-1,0));ray.far=14;const h=ray.intersectObjects(world.children,true).find(x=>x.object.visible&&x.object.material&&x.object.material.visible!==false&&!x.object.isSprite&&!x.object.isPoints&&!x.object.isLine);ray.far=Infinity;if(!h)continue;top=h.point.y;if(top<b.max.y-0.3||top>b.max.y+0.85)continue;
+        if(boxes.some(o=>o!==b&&o.max.y>top+0.25&&o.min.y<top+1.8&&o.max.x>px-1.5&&o.min.x<px+1.5&&o.max.z>pz-1.5&&o.min.z<pz+1.5))continue;
+        let flat=true;for(const [ox,oz] of[[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){ray.set(new V3(px+ox,b.max.y+8,pz+oz),new V3(0,-1,0));ray.far=14;const h2=ray.intersectObjects(world.children,true).find(x=>x.object.visible&&x.object.material&&x.object.material.visible!==false&&!x.object.isSprite&&!x.object.isPoints&&!x.object.isLine);ray.far=Infinity;if(!h2||Math.abs(h2.point.y-top)>0.15){flat=false;break;}}if(!flat)continue;}ok=true;}
     if(!ok)continue;
     if(!spawnEnemy(false,new V3(px,0,pz)))continue;const e=enemies[enemies.length-1];e.pos.set(px,top,pz);/* exactly on the roof spot (the spawner nudges points out of buildings, which left some hanging in the air) */e.perch=true;e.fireT=R(1.5,3);used.push([cx,cz]);if(O&&O.t==='clear')O.budget=Math.max(0,O.budget-1);k++;}
   if(k)feed('Shooters on the rooftops');}
@@ -3109,7 +3122,7 @@ function explode(p,s=1){emit(flames,p,80*s,[3,1.3,0.4,1],9*s,0.9,-1);if(s>=1.3)e
   noise(1.6,300,0.4,1.0,'lowpass');tone(70,25,0.9,0.9);}
 function missionComplete(){
   if(!done.includes(mission.id+'@'+diff)){done.push(mission.id+'@'+diff);try{localStorage.setItem('lastblock-done',JSON.stringify(done));}catch(e){}}
-  doneT=OUTRO_T;OUTRO_CV=false;if(mission.id==='m3b'){/* closing shot: Dana's convoy rolls out of downtown */clearConvoy();const types=[[1,2],[4,7],[1,2],[1,3]];types.forEach(([ti,pi],k)=>{const g=carMesh(CARS[ti],paints[pi]);g.position.set(-24-k*13,0,3.6);g.rotation.y=0;g.userData.lit=true;world.add(g);convoy.push({g});});OUTRO_CV=true;doneT=7;}if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
+  doneT=OUTRO_ON?OUTRO_T:2.5;OUTRO_CV=false;if(OUTRO_ON&&mission.id==='m3b'){/* closing shot: Dana's convoy rolls out of downtown */clearConvoy();const types=[[1,2],[4,7],[1,2],[1,3]];types.forEach(([ti,pi],k)=>{const g=carMesh(CARS[ti],paints[pi]);g.position.set(-24-k*13,0,3.6);g.rotation.y=0;g.userData.lit=true;world.add(g);convoy.push({g});});OUTRO_CV=true;doneT=7;}if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
 function showWin(){state='won';if(HELI)HELI.flyT=null;window.HIDEVM=false;$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}showScope(false);mouseDown=false;$('hud').classList.remove('on');$('prompt').style.display='none';
   const idx=MISSIONS.indexOf(mission),nx=mission.drive?null:MISSIONS.slice(idx+1).find(x=>!x.drive&&x.id!=='surv');
   $('wtitle').innerHTML=mission.id==='m5'?'Operation <em>complete</em>':mission.id==='surv'?'You <em>held the line</em>':'Mission <em>complete</em>';$('wstory').textContent=mission.outro;
@@ -3127,7 +3140,7 @@ function director(dt){
   if((mission.id==='m4'||mission.id==='m5')&&O.t==='reach'&&oi===0&&passPts.length){pressT-=dt;if(pressT<=0&&O.budget>0&&enemies.length<4){pressT=R(2.5,5)/D().count;const ahead=passPts.filter(q=>q.z<P.pos.z-35&&q.z>P.pos.z-110);const q=ahead[Math.floor(Math.random()*ahead.length)];if(q&&spawnEnemy(Math.random()<0.2,q.clone()))O.budget--;}return;}
   pressT-=dt;if(enemies.length<2&&pressT>0.6)pressT=0.6;if(pressT<=0&&O.budget>0&&enemies.length<target){
     const hv=MISSIONS.indexOf(mission)>=1&&Math.random()<(O.t==='defend'?0.2:0.1);if(spawnEnemy(hv))O.budget--;pressT=R(1.5,3.5)/D().count;}}
-function updMission(dt){if(mission.id==='m3b'&&O&&O.t==='clear'&&O.cs!==undefined&&(O.climbed||0)<2&&clockT-O.cs>(O.climbed?180:120)){const nc=O.climbed?2:1;O.climbed=(O.climbed||0)+1;const rf=LV.roof;if(rf&&rf.stairs){let n=0;for(let k=0;k<nc;k++){const st=rf.stairs[0];if(spawnEnemy(false,st.clone())){const e=enemies[enemies.length-1];e.pos.copy(st);e.pos.z+=k?0.45:-0.45;e.climber=true;e.fireT=R(1.5,2.5)+k;n++;if(O.budget>0)O.budget--;}}if(n)feed('Hostiles coming up the fire escape');}}
+function updMission(dt){if(mission.id==='m3b'&&O&&O.t==='clear'&&O.cs!==undefined&&(O.climbed||0)<2&&clockT-O.cs>(O.climbed?180:120)){const nc=O.climbed?2:1;O.climbed=(O.climbed||0)+1;const rf=LV.roof;if(rf&&rf.stairs){let n=0;for(let k=0;k<nc;k++){const st=rf.climb?rf.climb[0]:rf.stairs[0];if(spawnEnemy(false,st.clone())){const e=enemies[enemies.length-1];e.pos.copy(st);e.climbWait=k*1.6;e.climber=true;e.fireT=R(1.5,2.5)+k;n++;if(O.budget>0)O.budget--;}}if(n)feed('Hostiles coming up the fire escape');}}
   /* 2 minutes after you reach the roof, two soldiers come up your fire escape stairs and step onto the roof */
   if(mission.id==='m3b'&&O&&O.t==='clear'&&roofW===0){/* rooftop shooters on the other buildings open up as soon as you reach your roof */roofShooters(3);}if(mission.id==='m3b'&&O&&O.t==='clear'&&roofW===1&&!enemies.some(e=>e.perch)){roofW=9;setTimeout(()=>{if(O&&O.t==='clear')roofShooters(3);},6000);}
 
@@ -3344,14 +3357,14 @@ function cineCam(){const t=clamp(1-cineT/CINE_T0,0,1),e=x=>x*x*(3-2*x),sp=P.pos.
   camera.position.copy(p);camera.lookAt(l);camera.fov=t<0.55?52:52+20*e((t-0.55)/0.45);camera.updateProjectionMatrix();}
 /* mission finish: a slow rising orbit round your soldier before the win screen */
 let OUTRO_CV=false;function outroCam(dt){if(OUTRO_CV&&convoy.length){for(const c of convoy){c.g.position.x+=dt*12;c.g.position.y=0;}const lead=convoy[0].g.position,mid=convoy[Math.min(1,convoy.length-1)].g.position;const k=clamp(1-doneT/7,0,1);camera.position.copy(camClear(new V3(mid.x,3,3.6),new V3(-18+k*30,7-k*2,-8.5)));camera.lookAt(mid.x+6,1.2,mid.z);camera.fov=50;camera.updateProjectionMatrix();return;}const k=clamp(1-doneT/OUTRO_T,0,1),a=P.yaw+Math.PI*0.75+k*1.6,r=5+k*7,h=1.8+k*6,c=P.pos.clone().add(new V3(0,1.2,0));const want=new V3(P.pos.x+Math.sin(a)*r,P.pos.y+h,P.pos.z+Math.cos(a)*r);camera.position.copy(camClear(c,want));camera.lookAt(c);camera.fov=55;camera.updateProjectionMatrix();}
-const OUTRO_T=5;
+const OUTRO_T=5;/* ending cutscenes for missions other than Hoh are parked in the backlog: set to true to bring them back */const OUTRO_ON=false;
 function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.material.uniforms.time.value+=1/60*0.6;harborWater.material.uniforms.sunDirection.value.copy(sun.position).normalize();}
   const dt=Math.min(clock.getDelta(),0.05)*(wheelOpen?0.25:1),time=clock.elapsedTime;
   updDoor(dt);
   if(state==='play'&&P.hp>0&&P.hp<100&&clockT-P.lastHit>D().regen){P.hp=Math.min(100,P.hp+D().rr*dt);regenOn=true;}else regenOn=false;
   const cine=state==='play'&&cineT>0;if(cine)cineT-=dt;document.body.classList.toggle('cine',cine);
   if(state==='play'&&!cine){clockT+=dt;if(ride)updRide(dt);else if(vault)updVault(dt);else updPlayer(dt);}
-  updCamera(dt,time);const outro=state==='play'&&doneT>0&&!(HELI&&HELI.flyT!==null);if(cine)cineCam();else if(outro)outroCam(dt);if(cine||outro){window.HIDEVM=true;$('hud').classList.remove('on');CINE_HID=true;}else if(CINE_HID&&state==='play'&&!(HELI&&HELI.flyT!==null)){CINE_HID=false;window.HIDEVM=false;$('hud').classList.add('on');}updHero(dt,time);updWeapon(dt);
+  updCamera(dt,time);const outro=OUTRO_ON&&state==='play'&&doneT>0&&!(HELI&&HELI.flyT!==null);if(cine)cineCam();else if(outro)outroCam(dt);if(cine||outro){window.HIDEVM=true;$('hud').classList.remove('on');CINE_HID=true;}else if(CINE_HID&&state==='play'&&!(HELI&&HELI.flyT!==null)){CINE_HID=false;window.HIDEVM=false;$('hud').classList.add('on');}updHero(dt,time);updWeapon(dt);
   if(state==='play'&&!cine){updEnemies(dt);updWaves(dt);updMission(dt);if(mission.map==='freedrive')updTraffic(dt);updLoose(dt);updGates();updRivals(dt);updPeds(dt);updExtras(dt);updJobs(dt);updActors(dt);}
   updSnow(dt,time);updMarker();updFoeMarks();if(state==='play')updWeather(dt);
   smokeT-=dt;if(smokeT<=0){smokeT=0.07;const pc=ride?ride.g.position:P.pos;const near=(mission&&mission.drive)?[]:[...wrecks.map(w=>({p:w,car:1})),...fxWrecks.map(w=>({p:w,car:1})),...dmgSpots.map(d=>({p:d.p,n:d.n}))].map(o=>({...o,d:o.p.distanceTo(pc)})).filter(o=>o.d<110).sort((a,b)=>a.d-b.d).slice(0,7);
