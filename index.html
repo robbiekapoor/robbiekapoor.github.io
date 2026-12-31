@@ -225,16 +225,8 @@ body.drivemode #wpn,body.drivemode #xh,body.drivemode #hpw,body.drivemode #wcard
   <p id="mbrief" class="brief"></p>
   <div class="row cmb"><span class="lab">Difficulty</span><div id="dsel" class="seg"></div></div>
   <div class="row cmb"><span class="lab">Weapons</span><div id="asel" class="seg"></div></div>
-  <button class="btn" id="play" disabled>Loading…</button> <button class="btn alt" id="gfx">Graphics: high</button> <button class="btn alt" id="mhelp">How to play</button> <button class="btn alt mbtn">Music: on</button>
-  <details class="ctl"><summary>Controls</summary><div class="keys">
-    <kbd>W A S D</kbd><span>Move (arrow keys too), Shift to sprint</span>
-    <kbd>Space · C</kbd><span>Space to jump, or to climb through windows and vault low cover when the prompt shows. C to crouch, C or Space again to stand up</span>
-    <kbd>Mouse</kbd><span>Left click to fire. Right-click (or Z) toggles the scope on and off. Scroll zooms the sniper scope</span>
-    <kbd>Tab · 1 to 6 · Q</kbd><span>Hold Tab for the weapon wheel (move the mouse or scroll, release to equip). Numbers pick directly, Q swaps to your last gun</span>
-    <kbd>E</kbd><span>Pick up, plant charges (hold), free hostages, drive a car or ride a scooter (W/S, A/D, Space brake, E to get out)</span>
-    <kbd>H</kbd><span>Emergency med kit: once per mission, when health is below 35</span>
-    <kbd>R · V · Esc</kbd><span>Reload · first or third person · pause</span>
-    <kbd>T · K · Alt</kbd><span>Change weather · screenshot · free the mouse to click the top bar (click the game to aim again)</span></div></details>
+  <button class="btn" id="play" disabled>Loading…</button> <button class="btn alt" id="gfx">Graphics: high</button> <button class="btn alt" id="mhelp">Controls</button> <button class="btn alt mbtn">Music: on</button>
+  
   <div class="note" id="best"></div><p class="credit" style="font-size:11px;opacity:.55;margin-top:6px">Vehicles by Bakerheit</p>
 </div></div>
 <div id="pause" class="ov"><div class="p">
@@ -1493,6 +1485,7 @@ function renderMenu(){try{musicSwitch();}catch(e){}try{if(state==='menu'&&hero&&
   menuTitle();$('mbrief').innerHTML='';$('mbrief').append(mission.brief);const gl=document.createElement('b');gl.className='goal';gl.textContent='Goal: '+mission.goals+(mission.enemies?` Enemies: ${Math.round(mission.enemies*D().count)} on ${D().name}.`:'');$('mbrief').append(gl);
   $('asel').innerHTML=[['full','Full arsenal'],['find','Find in caches']].map(([k,n])=>`<button class="${k===arsenal?'sel':''}" data-a="${k}">${n}</button>`).join('');
   $('dsel').innerHTML=Object.keys(DIFF).map(k=>`<button class="${k===diff?'sel':''}" data-d="${k}">${DIFF[k].name}</button>`).join('');}
+/* the public GitHub build is the combat game only: no Streets tab */const STREETS_OFF=/(^|\.)github\.io$/.test(location.hostname);if(STREETS_OFF)$('mtabs').style.display='none';
 $('mtabs').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.t===menuTab)return;const m=MISSIONS.find(x=>(!!x.drive)===(b.dataset.t==='drive'));loadMission(m);renderMenu();};
 $('mlist').onclick=e=>{const b=e.target.closest('.mis');if(!b)return;const m=MISSIONS[+b.dataset.i];if(m!==mission){loadMission(m);}renderMenu();};
 $('asel').onclick=e=>{const b=e.target.closest('button');if(!b)return;arsenal=b.dataset.a;try{localStorage.setItem('lastblock-arsenal',arsenal);}catch(_){}renderMenu();};
@@ -1899,7 +1892,7 @@ function engineSet(rpm,thr,spd=0){if(!engine)return;const t=AC.currentTime,f=rpm
   engine.lp.frequency.setTargetAtTime(260+thr*700+rpm*0.06,t,0.08);engine.out.gain.setTargetAtTime(muted?0:(engine.car?0.07:0.04)*(0.5+thr*0.6),t,0.08);
   engine.rg.gain.setTargetAtTime(muted?0:Math.min(0.09,spd*0.003),t,0.1);engine.wg.gain.setTargetAtTime(muted?0:Math.max(0,spd-15)*0.0025,t,0.1);}
 function stopEngine(){if(engine){try{for(const h of engine.harm)h.o.stop();engine.lfo.stop();engine.ns.stop();engine.rs.stop();engine.ws.stop();}catch(e){}engine=null;}if(screech){try{screech.s.stop();}catch(e){}screech=null;}$('speedo')&&($('speedo').style.display='none');}
-function vehiclePrompt(){if(ride)return null;let best=null,bd=9;for(const v of vehicles){if(v.burnt)continue;/* cars can be driven in every mission */const d=Math.hypot(v.g.position.x-P.pos.x,v.g.position.z-P.pos.z),lim=v.kind==='car'?3.2:1.7;if(d<lim&&d<bd){bd=d;best=v;}}return best;}
+function vehiclePrompt(){if(ride)return null;let best=null,bd=9;for(const v of vehicles){if(v.burnt)continue;{/* only cars that are really in the world and visible */let q=v.g,ok=!!(q&&q.parent);while(ok&&q){if(!q.visible)ok=false;q=q.parent;}if(!ok)continue;let r=v.g;while(r.parent)r=r.parent;if(r!==scene)continue;}/* cars can be driven in every mission */const d=Math.hypot(v.g.position.x-P.pos.x,v.g.position.z-P.pos.z),lim=v.kind==='car'?3.2:1.7;if(d<lim&&d<bd){bd=d;best=v;}}return best;}
 
 
 /* ---------- vaulting / climbing through windows ---------- */
@@ -2667,7 +2660,13 @@ function treeCover(x,z,sc){const y=TH?TH(x,z):0;const c=new THREE.Mesh(new THREE
 // every tree is a real fir when you are near it and a light stand-in far away (per 48 m block, swapped each frame)
 let FOREST_KEEPOUT=[];
 /* how steep the ground is at a spot (rise over run) */function slopeAt(x,z){if(!TH)return 0;const e=2;return Math.hypot(mountainH(x+e,z)-mountainH(x-e,z),mountainH(x,z+e)-mountainH(x,z-e))/(2*e);}
-/* Hoh: the spots that must stay clear of trees (trail, lake, river) */function hohClear(x,z,m=0){const dx=x-roadX(z);/* a small glade where the title screen shows you, so the camera is never inside a tree */if(Math.hypot(x-roadX(334)-2.4,z-334)<9+m)return true;if(creekD(x,z)[0]<7+m||bendD(x,z)[0]<26+m)return true;if(z>304)return Math.abs(dx)<3.4+m;if(z>208)return dx>-31-m&&dx<22+m;if(z>40)return Math.abs(dx)<13.5+m;return false;}
+/* Hoh: the spots that must stay clear of trees (trail, lake, river) *//* the whole river course as one smoothed line: [x,z,bed,halfWidth,s]; used for the water mesh and to keep trees, logs and rocks out of it */
+let RIVQ=null;function riverQ(){if(RIVQ)return RIVQ;const C=creekPts().slice().reverse().map(p=>[p[0],p[1],creekBed(p[2]),9,p[2]]),V=valleyPts().map(p=>[p[0],p[1],valleyBed(p[2]),9,0]),B=bendPts().map(p=>[p[0],p[1],bendBed(p[2]),15,p[2]]);
+   let Q=[...C,...V.slice(1),...B.slice(1)];/* widen around the two bends where the ground is carved into round pools */const J=[[roadX(250),250],[roadX(112),112]];Q=Q.map(p=>{let hw=p[3];for(const [jx,jz] of J){const d=Math.hypot(p[0]-jx,p[1]-jz);hw=Math.max(hw,15.5*(1-sst(8,30,d))+hw*sst(8,30,d));}return [p[0],p[1],p[2],hw,p[4]];});
+   for(let it=0;it<3;it++){const R2=[Q[0]];for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1];R2.push(a.map((v,k)=>v*0.75+b[k]*0.25),a.map((v,k)=>v*0.25+b[k]*0.75));}R2.push(Q[Q.length-1]);Q=R2;}
+   return RIVQ=Q;}
+function inRiver(x,z,m=0){if(!RAINF)return false;const Q=riverQ();for(let i=0;i<Q.length-1;i+=2){const a=Q[i],b=Q[Math.min(i+2,Q.length-1)],ex=b[0]-a[0],ez=b[1]-a[1],l2=ex*ex+ez*ez||1;let u=((x-a[0])*ex+(z-a[1])*ez)/l2;u=u<0?0:u>1?1:u;const px=a[0]+ex*u,pz=a[1]+ez*u,hw=a[3]+(b[3]-a[3])*u;if((x-px)**2+(z-pz)**2<(hw+m)**2)return true;}return false;}
+function hohClear(x,z,m=0){if(inRiver(x,z,m+2.5))return true;const dx=x-roadX(z);/* a small glade where the title screen shows you, so the camera is never inside a tree */if(Math.hypot(x-roadX(334)-2.4,z-334)<9+m)return true;if(creekD(x,z)[0]<7+m||bendD(x,z)[0]<26+m)return true;if(z>304)return Math.abs(dx)<3.4+m;if(z>208)return dx>-31-m&&dx<22+m;if(z>40)return Math.abs(dx)<13.5+m;return false;}
 function forestOK(x,z){if(RAINF&&(slopeAt(x,z)>0.75||hohClear(x,z)))return false;if(!RAINF&&z<420&&Math.abs(x-roadX(z))<15)return false;for(const [bx,bz,hx,hz] of FOREST_KEEPOUT)if(Math.abs(x-bx)<hx&&Math.abs(z-bz)<hz)return false;return true;}
 function splitForest(T,nearFn){
   // drop trees standing on the road and trees on slopes too steep to sit on (they looked like they hang in the air)
@@ -2716,7 +2715,9 @@ function buildMountain(){
   return {spawn:[roadX(322)+1.8,mountainH(roadX(322)+1.8,322)+0.2,322,0],menu:[roadX(262)+1.2,mountainH(roadX(262)+1.2,262)+0.1,262,0],gate:new V3(roadX(76),0,76),targets:[new V3(0,0.3,tz+2.4)],tower,beacon};}
 /* ---------- Hoh rain forest (level 6): mossy valley, giant spruces and moss-draped maples, a Vanguard camp at the old ranger station ---------- */
 /* leaf cards: let MSAA blend their cut-out edges instead of hard pixel-sized holes (the grainy look), and calm the contact shadows in the dense rain forest */
-function softFoliage(){try{if(!world)return;}catch(e){return;}world.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material))if(m.alphaTest>0&&!m.alphaToCoverage){m.alphaToCoverage=true;m.needsUpdate=true;}});try{if(RAINF)gtao.blendIntensity=Math.min(gtao.blendIntensity,0.4);}catch(e){}}
+/* leaf and twig cards: far away the texture blurs into a faint, even see-through haze over the whole card, and edge smoothing then drew each card as a dark speckled block (straight edges, fir-branch spikes). Faint haze now counts as empty; real leaves and their soft edges stay. */
+function a2cFix(m){if(m.userData.a2cFix)return;m.userData.a2cFix=true;const prev=m.onBeforeCompile,pk=m.customProgramCacheKey,pks=pk?String(pk.call(m)):'';m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a=smoothstep(0.38,0.62,diffuseColor.a);\n#include <alphatest_fragment>');};m.customProgramCacheKey=function(){return pks+'|a2c';};m.needsUpdate=true;}
+function softFoliage(){try{if(!world)return;}catch(e){return;}world.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){if(m.alphaTest>0&&!m.alphaToCoverage){m.alphaToCoverage=true;m.needsUpdate=true;}if(m.alphaToCoverage)a2cFix(m);}});try{if(RAINF)gtao.blendIntensity=Math.min(gtao.blendIntensity,0.4);}catch(e){}}
 let ITREE=null;new GLTFLoader(manager).load('assets/itree.glb',g=>{const sc=g.scene;sc.updateMatrixWorld(true);const parts=[];const bb=new THREE.Box3();sc.traverse(o=>{if(o.isMesh){const gg=o.geometry.clone().applyMatrix4(o.matrixWorld);gg.computeBoundingBox();bb.union(gg.boundingBox);const mt=o.material.clone();if(/leaves/.test(mt.name)){mt.side=THREE.DoubleSide;mt.alphaToCoverage=true;mt.color.multiplyScalar(0.85);}parts.push({geo:gg,mat:mt});}});
   const c=bb.getCenter(new V3());for(const p of parts)p.geo.translate(-c.x,-bb.min.y,-c.z);ITREE={parts,h:bb.max.y-bb.min.y};
   /* where the trunks actually stand: the model's trunks lean out from its middle, so the blockers go on the trunks themselves, cell by cell */
@@ -2796,10 +2797,7 @@ function hohRiver(){const ribbon=(off,W,z0,z1,yf,mat,segs=160)=>{const pos=[],uv
      for(let j=0;j<=NJ;j++){const off=-HW+2*HW*j/NJ,px=x-tz*off,pz=z+tx*off;pos.push(px,w,pz);uv.push(off/9,flow*acc/9);col.push(1,1,1,clamp((w-mountainH(px,pz))/0.35,0,1)*(fadeEnd?1-sst(0.85,1,cs):1));}});
    for(let i=0;i<rows.length-1;i++)for(let j=0;j<NJ;j++){const a=i*(NJ+1)+j,b=a+NJ+1;idx.push(a,b,a+1,b,b+1,a+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
    const cw=new THREE.Mesh(g,wm2);cw.receiveShadow=true;cw.renderOrder=2;world.add(cw);};{/* the whole river is ONE ribbon: from the ravine, down the valley and out across the meadow, corners rounded and widened, so it all flows the same way with no seams or still patches */
-   const C=creekPts().slice().reverse().map(p=>[p[0],p[1],creekBed(p[2]),9,p[2]]),V=valleyPts().map(p=>[p[0],p[1],valleyBed(p[2]),9,0]),B=bendPts().map(p=>[p[0],p[1],bendBed(p[2]),15,p[2]]);
-   let Q=[...C,...V.slice(1),...B.slice(1)];/* widen around the two bends where the ground is carved into round pools */const J=[[roadX(250),250],[roadX(112),112]];Q=Q.map(p=>{let hw=p[3];for(const [jx,jz] of J){const d=Math.hypot(p[0]-jx,p[1]-jz);hw=Math.max(hw,15.5*(1-sst(8,30,d))+hw*sst(8,30,d));}return [p[0],p[1],p[2],hw,p[4]];});
-   for(let it=0;it<3;it++){const R2=[Q[0]];for(let i=0;i<Q.length-1;i++){const a=Q[i],b=Q[i+1];R2.push(a.map((v,k)=>v*0.75+b[k]*0.25),a.map((v,k)=>v*0.25+b[k]*0.75));}R2.push(Q[Q.length-1]);Q=R2;}
-   const ci=Math.round(C.length/(C.length+V.length+B.length)*0,0);let acc=0;const NJ=14,pos=[],col=[],uv=[],idx=[],n=Q.length;
+   let Q=riverQ();let acc=0;const NJ=14,pos=[],col=[],uv=[],idx=[],n=Q.length;
    Q.forEach(([x,z,bed,HW,cs],i)=>{if(i>0)acc+=Math.hypot(x-Q[i-1][0],z-Q[i-1][1]);const q=Q[Math.min(i+1,n-1)],o=Q[Math.max(i-1,0)];let tx=q[0]-o[0],tz=q[1]-o[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;const w=bed-0.15,u=i/(n-1),endF=sst(0,0.03,u)*(1-sst(0.93,1,u));
      for(let j=0;j<=NJ;j++){const off=-HW+2*HW*j/NJ,px=x-tz*off,pz=z+tx*off;pos.push(px,w,pz);uv.push(off/9,acc/9);{const dep=w-mountainH(px,pz);/* water only where it lies in its bed: never a sheet hanging over lower ground */col.push(1,1,1,clamp(dep/0.35,0,1)*(1-sst(1.5,2.3,dep))*endF);}}});
    for(let i=0;i<n-1;i++)for(let j=0;j<NJ;j++){const a=i*(NJ+1)+j,b=a+NJ+1;idx.push(a,b,a+1,b,b+1,a+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
@@ -2819,7 +2817,7 @@ function hohRiver(){const ribbon=(off,W,z0,z1,yf,mat,segs=160)=>{const pos=[],uv
   const tc=document.createElement('canvas');tc.width=128;tc.height=256;const g=tc.getContext('2d');g.fillStyle='#5a4632';g.fillRect(0,0,128,256);for(let i=0;i<2500;i++){const v=60+Math.random()*50|0;g.fillStyle=`rgba(${v+20},${v},${v-15},${Math.random()*0.35})`;g.fillRect(Math.random()*128,Math.random()*256,2+Math.random()*6,2+Math.random()*6);}
   for(let i=0;i<300;i++){g.fillStyle=`rgba(${70+Math.random()*40|0},${100+Math.random()*50|0},40,0.5)`;g.fillRect(Math.random()<0.5?Math.random()*14:114+Math.random()*14,Math.random()*256,3,3);}
   const pt=new THREE.CanvasTexture(tc);pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.colorSpace=THREE.SRGBColorSpace;pt.anisotropy=8;
-  /* a narrow shore path along the lake that widens into a gravel road at the lake's end */ribbon(z=>{const N=sst(292,304,z);return 10.5+8.5*sst(208,224,z)*(1-N)-10.5*N;},z=>(4.4-2.2*sst(204,220,z))*(1-0.45*sst(300,318,z))*(z<200?sst(8.5,10.5,bendD(roadX(z)+10.5,z)[0]):1)/* the path stops at the river banks; the bridge carries you across */,58,318,(x,z)=>mountainH(x,z)+0.05,new THREE.MeshStandardMaterial({map:pt,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-2}),240);
+  /* a narrow shore path along the lake that widens into a gravel road at the lake's end */ribbon(z=>{const N=sst(292,304,z);return 10.5+8.5*sst(208,224,z)*(1-N)-10.5*N;},z=>(4.4-2.2*sst(204,220,z))*(1-0.45*sst(300,318,z))*(inRiver(roadX(z)+10.5,z,1.5)?0:inRiver(roadX(z)+10.5,z,3.5)?0.4:1)/* the path stops at the river banks; the bridge carries you across */,58,318,(x,z)=>mountainH(x,z)+0.05,new THREE.MeshStandardMaterial({map:pt,roughness:0.6,polygonOffset:true,polygonOffsetFactor:-2}),240);
   /* boardwalk over the wettest stretch near the trailhead */
   const plank=std({color:0x6a5038,roughness:0.85});for(let z=334;z>304&&false;z-=0.62){/* no boardwalk: just the dirt trail along the lake */const x=roadX(z)+19,y=mountainH(x,z)+0.32;const pk=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.08,0.5),plank);pk.position.set(x,y,z);pk.rotation.y=Math.atan2(roadX(z+1)-roadX(z),1)*-1;pk.receiveShadow=pk.castShadow=true;world.add(pk);
     if(Math.round(z/0.62)%4===0)for(const sd of[-1,1]){const po=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.5,0.12),plank);po.position.set(x+sd*1.05,y-0.2,z);world.add(po);}}
@@ -2975,7 +2973,7 @@ const MISSIONS=[
 let mission=MISSIONS[0],LV=null,builtKey='',objs=[],oi=0,O=null,plantT=0,charges=[],hostageC=null,hostageFree=false,missionT=0,doneT=-1;
 let done=[];try{done=JSON.parse(localStorage.getItem('lastblock-done')||'[]').filter(x=>x.includes('@'));}catch(e){}
 function clearWorld(){worldGen++;TREE_LOD=[];RANGE_MATS.length=0;lobbies.length=0;fxGroup=null;fxBoxes=[];fxWrecks=[];loose=[];rivals=[];rPlace=0;scene.remove(world);world=new THREE.Group();scene.add(world);TH=null;BND={x0:-ARENA,x1:ARENA,z0:-ARENA,z1:ARENA};boxes.length=0;solids.length=0;zones.length=0;caches.length=0;wrecks.length=0;lamps.length=0;vehicles.length=0;ride=null;stopEngine();}
-function buildMap(m){const key=m.map;if(builtKey===key)return;OPEN_C=[];ROOF_SPOTS=[];clearWorld();NEON.length=0;BULBS.length=0;RAINF=m.map==='rainforest';CKP=null;BNP=null;BEDS=null;LZH=null;FIR_SNOW.value=RAINF?0:1;for(const t of FIR_TW)t.color.set(RAINF?0x4f7a3e:0x6f8c62);/* green, snow-free spruces in the Hoh */seed=m.map==='harbor'?777:m.map==='mountain'?99:m.map==='rainforest'?313:4242;
+function buildMap(m){const key=m.map;if(builtKey===key)return;OPEN_C=[];ROOF_SPOTS=[];clearWorld();NEON.length=0;BULBS.length=0;RAINF=m.map==='rainforest';CKP=null;BNP=null;BEDS=null;RIVQ=null;LZH=null;FIR_SNOW.value=RAINF?0:1;for(const t of FIR_TW)t.color.set(RAINF?0x4f7a3e:0x6f8c62);/* green, snow-free spruces in the Hoh */seed=m.map==='harbor'?777:m.map==='mountain'?99:m.map==='rainforest'?313:4242;
   if(m.map==='freedrive'){LV=buildFreeDrive();seattle(false);buildDriveExtras();NEON.length=0;BULBS.length=0;stadium(300,-506);const H2=Math.PI/2;marketStalls([[-170,-46,H2],[-170,-51.5,H2],[-170,-57,H2],[-170,-62.5,H2],[-170,6,-H2],[-170,11.5,-H2],[-170,17,-H2]]);}
   else if(m.map==='harbor')LV=buildHarbor();else if(m.map==='mountain')LV=buildMountain();else if(m.map==='rainforest')LV=buildRainforest();
   else{buildCity(m.map==='night');LV={roof:(lobbies.find(l=>l.x>0&&l.z<0)||lobbies[0]).roof,spawn:m.map==='night'?[-46,0,0,-Math.PI/2]:[0,0,4,0],hostage:new V3(36,0.16,-31),extract:new V3(5,0,46)};}

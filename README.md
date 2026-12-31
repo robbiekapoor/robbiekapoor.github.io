@@ -10,7 +10,6 @@ No install and no build step. It's one HTML file using [three.js](https://threej
 
 - **Missions:** a story campaign against Vanguard, a private army that has seized the city, ending with the Hoh Rain Forest and the commander's helicopter.
 - **Survival:** hold out through waves of enemies.
-- **Rush hour:** open-city driving and racing.
 
 ## Controls
 
@@ -30,7 +29,7 @@ No install and no build step. It's one HTML file using [three.js](https://threej
 | Pause | Esc |
 | Change weather · screenshot | T · K |
 
-The in-game **How to play** screen has the full list.
+The **Controls** button on the main menu opens the full list.
 
 ## Running it yourself
 
