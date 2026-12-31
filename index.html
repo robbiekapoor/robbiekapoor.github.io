@@ -220,7 +220,7 @@ body.drivemode #wpn,body.drivemode #xh,body.drivemode #hpw,body.drivemode #wcard
 <div id="menu" class="ov on"><div class="p">
   <h1>Last <em>stand</em></h1>
   <p id="tagline">A private army has seized parts of Washington State. Fight it from downtown Seattle to the Cascades and the Hoh Rain Forest in six missions, or hold the line in Survival.</p>
-  <div id="mtabs" class="seg tabs" role="tablist"><button data-t="combat" class="sel">Combat</button><button data-t="drive">Streets</button></div>
+  <div id="mtabs" class="seg tabs" role="tablist"><button data-t="combat" class="sel">Combat</button><button data-t="drive">Streets</button></div><script>/* the public GitHub build is the combat game only */if(/(^|\.)github\.io$/.test(location.hostname))document.getElementById('mtabs').style.display='none';</script>
   <div id="mlist"></div>
   <p id="mbrief" class="brief"></p>
   <div class="row cmb"><span class="lab">Difficulty</span><div id="dsel" class="seg"></div></div>
