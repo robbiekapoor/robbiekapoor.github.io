@@ -1345,9 +1345,9 @@ function updPlayer(dt){
   if(!txt){const v=vehiclePrompt();if(v){hot=true;txt=`<kbd>E</kbd>${v.kind==='car'?'Drive this car':'Ride the scooter'}`;promptAct=()=>enterVehicle(v);}}
   const pr=$('prompt');pr.style.bottom='';if(txt){pr.innerHTML=txt;pr.style.display='block';pr.classList.toggle('hot',hot);}else pr.style.display='none';}
 const heroGun=k=>{if(!hero.guns[k]){const g=makeGun(k);scene.add(g.g);hero.guns[k]=g;}return hero.guns[k];};
-function updHero(dt,time){if(!hero)return;
+const _vEye=new V3();function updHero(dt,time){if(!hero)return;
   const entering=doorAnim&&((doorAnim.mode==='in'&&doorAnim.t<0.45)||(doorAnim.mode==='out'&&doorAnim.t>0.4));
-  const vis=!!((state==='menu'&&!mission.drive)||(state==='play'&&(cineT>0||(doneT>0&&!(HELI&&HELI.flyT!==null))))||(ride?(ride.kind==='scooter'||entering):((view===3&&!scoped())||entering)));
+  const vis=!!((state==='menu'&&!mission.drive)||(state==='play'&&((cineT>0&&camera.position.distanceTo(_vEye.set(P.pos.x,P.pos.y+1.6,P.pos.z))>2.2)||(doneT>0&&!(HELI&&HELI.flyT!==null))))/* hidden as the intro camera closes in on your eyes, so you never see the inside of his face */||(ride?(ride.kind==='scooter'||entering):((view===3&&!scoped())||entering)));
   if(ride&&ride.kind==='car'&&entering){const h=ride.g.rotation.y,side=new V3(-Math.sin(h),0,-Math.cos(h));poseChar(hero,dt,ride.g.position.clone().addScaledVector(new V3(Math.cos(h),0,-Math.sin(h)),0.2).addScaledVector(side,1.25-Math.min(1,doorAnim.t/0.45)*0.6),h-Math.PI/2+Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=true;for(const k in hero.guns)hero.guns[k].g.visible=hero.guns[k]===hero.gun;return;}
   if(ride){poseChar(hero,dt,ride.g.position.clone().setY(ride.g.position.y+0.13),ride.g.rotation.y-Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=vis;for(const k in hero.guns)hero.guns[k].g.visible=vis&&hero.guns[k]===hero.gun;return;}
   if(state==='menu'){const sp=LV?(mission.spawn||LV.menu||LV.spawn):[0,0,4];/* the idle animation's breathing, slowed so one breath takes 3 s on the title screen */{const ia=hero.acts&&hero.acts.Idle;if(ia){const d=ia.getClip().duration||3;ia.timeScale=d/3;}}poseChar(hero,dt,new V3(sp[0],sp[1],sp[2]),(sp[3]||0)+MENU_YAW,-0.05,new V3(),new V3(0,0,-1));}
@@ -3109,7 +3109,7 @@ function explode(p,s=1){emit(flames,p,80*s,[3,1.3,0.4,1],9*s,0.9,-1);if(s>=1.3)e
   noise(1.6,300,0.4,1.0,'lowpass');tone(70,25,0.9,0.9);}
 function missionComplete(){
   if(!done.includes(mission.id+'@'+diff)){done.push(mission.id+'@'+diff);try{localStorage.setItem('lastblock-done',JSON.stringify(done));}catch(e){}}
-  doneT=OUTRO_T;if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
+  doneT=OUTRO_T;OUTRO_CV=false;if(mission.id==='m3b'){/* closing shot: Dana's convoy rolls out of downtown */clearConvoy();const types=[[1,2],[4,7],[1,2],[1,3]];types.forEach(([ti,pi],k)=>{const g=carMesh(CARS[ti],paints[pi]);g.position.set(-24-k*13,0,3.6);g.rotation.y=0;g.userData.lit=true;world.add(g);convoy.push({g});});OUTRO_CV=true;doneT=7;}if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
 function showWin(){state='won';if(HELI)HELI.flyT=null;window.HIDEVM=false;$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}showScope(false);mouseDown=false;$('hud').classList.remove('on');$('prompt').style.display='none';
   const idx=MISSIONS.indexOf(mission),nx=mission.drive?null:MISSIONS.slice(idx+1).find(x=>!x.drive&&x.id!=='surv');
   $('wtitle').innerHTML=mission.id==='m5'?'Operation <em>complete</em>':mission.id==='surv'?'You <em>held the line</em>':'Mission <em>complete</em>';$('wstory').textContent=mission.outro;
@@ -3329,12 +3329,21 @@ const clock=new THREE.Clock();let smokeT=0;
 let cineT=0,CINE_HID=false;
 /* mission intro: the camera sweeps in from high over the area down to your soldier and ends in your own eyes (any key skips) */const CINE_T0=6;
 function camClear(from,to){const d=to.clone().sub(from),L=d.length();if(L<0.1)return to;d.normalize();ray.set(from,d);ray.far=L;const hs=ray.intersectObjects(solids,false);ray.far=Infinity;return hs.length?from.clone().addScaledVector(d,Math.max(0.8,hs[0].distance-0.6)):to;}
+/* where the intro starts: high over the area with a clear view down to you (never inside a tower), tried round you in a ring */
+let CINE_P0=null;function cineStart(sp,eye,f,sd){if(CINE_P0&&CINE_P0.k===cineKey())return CINE_P0.p;let best=null;
+  /* in Seattle the shot starts up on the roof edge of a nearby building, looking down on you */if(['city','night','freedrive','square','pioneer'].includes(mission.map)||/Seattle/.test(mission.loc||'')){const cand=boxes.filter(b=>{const w=b.max.x-b.min.x,d=b.max.z-b.min.z;if(w<8||d<8||b.max.y<10||b.max.y>48)return false;const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,dd=Math.hypot(cx-sp.x,cz-sp.z);return dd>18&&dd<70;}).map(b=>{const px=clamp(sp.x,b.min.x+1.5,b.max.x-1.5),pz=clamp(sp.z,b.min.z+1.5,b.max.z-1.5);return {b,p:new V3(px,b.max.y+2.6,pz),d:Math.hypot(px-sp.x,pz-sp.z)};}).sort((a,c)=>{const fa=(a.p.x-sp.x)*f.x+(a.p.z-sp.z)*f.z,fc=(c.p.x-sp.x)*f.x+(c.p.z-sp.z)*f.z;return fa-fc;});
+    for(const c of cand){if(c.d<14||c.d>55)continue;if(boxes.some(b=>b!==c.b&&c.p.x>b.min.x-0.5&&c.p.x<b.max.x+0.5&&c.p.z>b.min.z-0.5&&c.p.z<b.max.z+0.5&&c.p.y<b.max.y+0.5))continue;const d=c.p.clone().sub(eye),L=d.length();d.normalize();ray.set(eye,d);ray.far=L-0.5;const hs=ray.intersectObjects(solids,false);ray.far=Infinity;if(!hs.length){best=c.p;break;}}}
+  if(best){CINE_P0={k:cineKey(),p:best};return best;}
+  for(const h of[48,70,95])for(let k=0;k<12&&!best;k++){const a=k*Math.PI/6,dx=Math.cos(a),dz=Math.sin(a),dir=f.clone().multiplyScalar(-dx).addScaledVector(sd,dz);const c=sp.clone().addScaledVector(dir,60).add(new V3(0,h,0));
+    if(boxes.some(b=>c.x>b.min.x-2&&c.x<b.max.x+2&&c.z>b.min.z-2&&c.z<b.max.z+2&&c.y<b.max.y+3))continue;const d=c.clone().sub(eye),L=d.length();d.normalize();ray.set(eye,d);ray.far=L;const hs=ray.intersectObjects(solids,false);ray.far=Infinity;if(!hs.length)best=c;}
+  if(!best)best=sp.clone().add(new V3(0,110,0)).addScaledVector(f,-20);CINE_P0={k:cineKey(),p:best};return best;}
+const cineKey=()=>mission.id+':'+Math.round(P.pos.x)+','+Math.round(P.pos.z);
 function cineCam(){const t=clamp(1-cineT/CINE_T0,0,1),e=x=>x*x*(3-2*x),sp=P.pos.clone(),f=new V3(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),sd=new V3(-f.z,0,f.x),up=new V3(0,1,0);
-  const eye=sp.clone().addScaledVector(up,1.62),P0=sp.clone().addScaledVector(f,-55).addScaledVector(sd,32).addScaledVector(up,48),L0=sp.clone().addScaledVector(f,25),P1=camClear(eye,sp.clone().addScaledVector(f,-9).addScaledVector(sd,3.5).addScaledVector(up,4.5)),L1=sp.clone().addScaledVector(up,1.2),L2=eye.clone().addScaledVector(f,25);
+  const eye=sp.clone().addScaledVector(up,1.62),P0=cineStart(sp,eye,f,sd),L0=sp.clone().addScaledVector(f,25),P1=camClear(eye,sp.clone().addScaledVector(f,-9).addScaledVector(sd,3.5).addScaledVector(up,4.5)),L1=sp.clone().addScaledVector(up,1.2),L2=eye.clone().addScaledVector(f,25);
   let p,l;if(t<0.55){const k=e(t/0.55);p=P0.clone().lerp(P1,k);l=L0.clone().lerp(L1,k);}else{const k=e((t-0.55)/0.45);p=P1.clone().lerp(eye,k);l=L1.clone().lerp(L2,k);}
   camera.position.copy(p);camera.lookAt(l);camera.fov=t<0.55?52:52+20*e((t-0.55)/0.45);camera.updateProjectionMatrix();}
 /* mission finish: a slow rising orbit round your soldier before the win screen */
-function outroCam(){const k=clamp(1-doneT/OUTRO_T,0,1),a=P.yaw+Math.PI*0.75+k*1.6,r=5+k*7,h=1.8+k*6,c=P.pos.clone().add(new V3(0,1.2,0));const want=new V3(P.pos.x+Math.sin(a)*r,P.pos.y+h,P.pos.z+Math.cos(a)*r);camera.position.copy(camClear(c,want));camera.lookAt(c);camera.fov=55;camera.updateProjectionMatrix();}
+let OUTRO_CV=false;function outroCam(dt){if(OUTRO_CV&&convoy.length){for(const c of convoy){c.g.position.x+=dt*12;c.g.position.y=0;}const lead=convoy[0].g.position,mid=convoy[Math.min(1,convoy.length-1)].g.position;const k=clamp(1-doneT/7,0,1);camera.position.copy(camClear(new V3(mid.x,3,3.6),new V3(-18+k*30,7-k*2,-8.5)));camera.lookAt(mid.x+6,1.2,mid.z);camera.fov=50;camera.updateProjectionMatrix();return;}const k=clamp(1-doneT/OUTRO_T,0,1),a=P.yaw+Math.PI*0.75+k*1.6,r=5+k*7,h=1.8+k*6,c=P.pos.clone().add(new V3(0,1.2,0));const want=new V3(P.pos.x+Math.sin(a)*r,P.pos.y+h,P.pos.z+Math.cos(a)*r);camera.position.copy(camClear(c,want));camera.lookAt(c);camera.fov=55;camera.updateProjectionMatrix();}
 const OUTRO_T=5;
 function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.material.uniforms.time.value+=1/60*0.6;harborWater.material.uniforms.sunDirection.value.copy(sun.position).normalize();}
   const dt=Math.min(clock.getDelta(),0.05)*(wheelOpen?0.25:1),time=clock.elapsedTime;
@@ -3342,7 +3351,7 @@ function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.ma
   if(state==='play'&&P.hp>0&&P.hp<100&&clockT-P.lastHit>D().regen){P.hp=Math.min(100,P.hp+D().rr*dt);regenOn=true;}else regenOn=false;
   const cine=state==='play'&&cineT>0;if(cine)cineT-=dt;document.body.classList.toggle('cine',cine);
   if(state==='play'&&!cine){clockT+=dt;if(ride)updRide(dt);else if(vault)updVault(dt);else updPlayer(dt);}
-  updCamera(dt,time);const outro=state==='play'&&doneT>0&&!(HELI&&HELI.flyT!==null);if(cine)cineCam();else if(outro)outroCam();if(cine||outro){window.HIDEVM=true;$('hud').classList.remove('on');CINE_HID=true;}else if(CINE_HID&&state==='play'&&!(HELI&&HELI.flyT!==null)){CINE_HID=false;window.HIDEVM=false;$('hud').classList.add('on');}updHero(dt,time);updWeapon(dt);
+  updCamera(dt,time);const outro=state==='play'&&doneT>0&&!(HELI&&HELI.flyT!==null);if(cine)cineCam();else if(outro)outroCam(dt);if(cine||outro){window.HIDEVM=true;$('hud').classList.remove('on');CINE_HID=true;}else if(CINE_HID&&state==='play'&&!(HELI&&HELI.flyT!==null)){CINE_HID=false;window.HIDEVM=false;$('hud').classList.add('on');}updHero(dt,time);updWeapon(dt);
   if(state==='play'&&!cine){updEnemies(dt);updWaves(dt);updMission(dt);if(mission.map==='freedrive')updTraffic(dt);updLoose(dt);updGates();updRivals(dt);updPeds(dt);updExtras(dt);updJobs(dt);updActors(dt);}
   updSnow(dt,time);updMarker();updFoeMarks();if(state==='play')updWeather(dt);
   smokeT-=dt;if(smokeT<=0){smokeT=0.07;const pc=ride?ride.g.position:P.pos;const near=(mission&&mission.drive)?[]:[...wrecks.map(w=>({p:w,car:1})),...fxWrecks.map(w=>({p:w,car:1})),...dmgSpots.map(d=>({p:d.p,n:d.n}))].map(o=>({...o,d:o.p.distanceTo(pc)})).filter(o=>o.d<110).sort((a,b)=>a.d-b.d).slice(0,7);
