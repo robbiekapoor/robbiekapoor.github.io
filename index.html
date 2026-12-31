@@ -1199,7 +1199,7 @@ function dropPickup(p,type){const g=new THREE.Group();
   g.position.set(p.x+0.6,groundAt(p.x,p.z,0.1,p.y+0.4),p.z);scene.add(g);pickups.push({g,type,t:25});}
 const tmp=new V3(),ray=new THREE.Raycaster();
 function los(a,b){tmp.copy(b).sub(a);const d=tmp.length();ray.set(a,tmp.normalize());ray.far=d;const h=ray.intersectObjects(solids,false);ray.far=Infinity;return h.length===0;}
-const emz=new V3();
+const emz=new V3();let FIRE_GATE=0;
 function impact(h){const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new V3(0,1,0);
   const p=h.point.clone().addScaledVector(n,0.04);emit(sparks,p,5,[5,3.2,1.4,1],4,0.25,12,n);emit(puffs,p,5,[0.6,0.56,0.5,0.55],1.2,1.2,-0.15,n);}
 function enemyShoot(e,dist,supp){
@@ -1251,10 +1251,14 @@ function updEnemies(dt){if((sweepT-=dt)<0){sweepT=2;sweepOrphans();}
     poseChar(e,near?dt:dt,p,e.yaw,e.pitch,e.vel,e.fwd);updHitboxes(e);
     if(e.flashT>0){e.flashT-=dt;if(e.flashT<=0)e.gun.flash.visible=false;}
     e.fireT-=dt;
-    if(e.fireT<=0&&e.los&&dist<(elev?85:55)){
-      if(e.burst<=0)e.burst=e.heavy?Math.floor(R(6,10)):Math.floor(R(2,5));
-      enemyShoot(e,dist);e.burst--;e.fireT=e.burst>0?(e.heavy?0.09:0.12):R(1.1,2.3)*Math.max(0.6,1-wave*0.035);}
-    else if(e.fireT<=0&&elev&&!e.los&&dist<80&&dist>14){if(e.burst<=0)e.burst=Math.floor(R(2,4));enemyShoot(e,dist,true);e.burst--;e.fireT=e.burst>0?0.14:R(1.6,3.2);}
+    /* sporadic fire: an enemy has to watch you for a moment before shooting, new bursts across all enemies are spaced out, and covering fire only follows a recent sighting */
+    if(e.los){e.seenT=(e.seenT||0)+dt;e.lastSeen=clockT;}else e.seenT=0;
+    const newBurst=e.burst<=0,gateOK=!newBurst||clockT>=FIRE_GATE||FIRE_GATE-clockT>3/* a stale gate from an earlier mission never blocks */;
+    if(e.fireT<=0&&e.los&&e.seenT>0.55&&dist<(elev?85:55)){
+      if(!gateOK){e.fireT=R(0.25,0.7);}
+      else{if(newBurst){e.burst=e.heavy?Math.floor(R(5,9)):Math.floor(R(2,5));FIRE_GATE=clockT+R(0.45,1.1);}
+      enemyShoot(e,dist);e.burst--;e.fireT=e.burst>0?(e.heavy?0.09:0.12):R(1.8,3.6)*Math.max(0.6,1-wave*0.035);}}
+    else if(e.fireT<=0&&elev&&!e.los&&e.lastSeen&&clockT-e.lastSeen<4&&dist<80&&dist>14){if(!gateOK||Math.random()<0.6){e.fireT=R(1.5,3);}else{if(newBurst){e.burst=Math.floor(R(1,3));FIRE_GATE=clockT+R(0.8,1.6);}enemyShoot(e,dist,true);e.burst--;e.fireT=e.burst>0?0.16:R(4,8);}}
     else if(!e.los)e.burst=0;}
   for(let i=dying.length-1;i>=0;i--){const e=dying[i];e.dt+=dt;const f=clamp(e.dt/0.6,0,1);
     if(e.limp&&e.dt<0.9){const k=clamp(e.dt/0.6,0,1),kk=k*k*(3-2*k);e.limp.bs.forEach((b,i)=>b.quaternion.slerpQuaternions(e.limp.from[i],e.limp.to[i],kk));}
@@ -1345,7 +1349,7 @@ function updHero(dt,time){if(!hero)return;
   const vis=!!((state==='menu'&&!mission.drive)||(ride?(ride.kind==='scooter'||entering):((view===3&&!scoped())||entering)));
   if(ride&&ride.kind==='car'&&entering){const h=ride.g.rotation.y,side=new V3(-Math.sin(h),0,-Math.cos(h));poseChar(hero,dt,ride.g.position.clone().addScaledVector(new V3(Math.cos(h),0,-Math.sin(h)),0.2).addScaledVector(side,1.25-Math.min(1,doorAnim.t/0.45)*0.6),h-Math.PI/2+Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=true;for(const k in hero.guns)hero.guns[k].g.visible=hero.guns[k]===hero.gun;return;}
   if(ride){poseChar(hero,dt,ride.g.position.clone().setY(ride.g.position.y+0.13),ride.g.rotation.y-Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=vis;for(const k in hero.guns)hero.guns[k].g.visible=vis&&hero.guns[k]===hero.gun;return;}
-  if(state==='menu'){const sp=LV?(mission.spawn||LV.menu||LV.spawn):[0,0,4];/* slow breathing: one breath every ~2.25 s, chest and rifle rise on the in-breath and settle on the out-breath */const ph=(time%2.25)/2.25,br=ph<0.4?Math.sin(ph/0.4*Math.PI/2):Math.cos((ph-0.4)/0.6*Math.PI/2);const bp=br*br*(3-2*br);poseChar(hero,dt,new V3(sp[0],(sp[1]||0)+bp*0.008,sp[2]),(sp[3]||0)+MENU_YAW,-0.05+bp*0.03,new V3(),new V3(0,0,-1));if(hero.bones&&hero.bones.head)rotateWorld(hero.bones.head,_right,-bp*0.03);}
+  if(state==='menu'){const sp=LV?(mission.spawn||LV.menu||LV.spawn):[0,0,4];/* slow breathing: one breath every 2.5 s, chest and rifle rise on the in-breath and settle on the out-breath */const ph=(time%2.5)/2.5,br=ph<0.4?Math.sin(ph/0.4*Math.PI/2):Math.cos((ph-0.4)/0.6*Math.PI/2);const bp=br*br*(3-2*br);poseChar(hero,dt,new V3(sp[0],(sp[1]||0)+bp*0.008,sp[2]),(sp[3]||0)+MENU_YAW,-0.05+bp*0.03,new V3(),new V3(0,0,-1));if(hero.bones&&hero.bones.head)rotateWorld(hero.bones.head,_right,-bp*0.03);}
   else poseChar(hero,dt,P.pos,P.yaw,P.pitch,P.vel,fwd);
   hero.root.visible=vis;for(const k in hero.guns)hero.guns[k].g.visible=vis&&hero.guns[k]===hero.gun;}
 const scoped=()=>ads&&adsT>0.9&&!!W().scope&&swapT<=0&&reloadT<=0;
@@ -1686,8 +1690,8 @@ let SHOPF=[],CROWD=[];function seattle(night){SHOPF=[];
    const c=new THREE.Mesh(new THREE.ConeGeometry(23,40,4),m);c.rotation.y=Math.PI/4;c.position.set(105,240,245);world.add(c);
    const s=H(0xe8e2d4,0.35,{map:facadeTex('stone',3,14,night)}),sb=new THREE.Mesh(new THREE.BoxGeometry(16,110,16),s);sb.position.set(-105,55,315);world.add(sb);
    const st=new THREE.Mesh(new THREE.BoxGeometry(10,18,10),s);st.position.set(-105,119,315);world.add(st);const pyr=new THREE.Mesh(new THREE.ConeGeometry(7.5,22,4),s);pyr.rotation.y=Math.PI/4;pyr.position.set(-105,139,315);world.add(pyr);}
-  // Great Wheel on the waterfront
-  {const g=new THREE.Group(),wm=H(0xf0f0f0,0.3),r=26;const rim=new THREE.Mesh(new THREE.TorusGeometry(r,0.6,8,64),wm);g.add(rim);const rim2=rim.clone();rim2.position.z=2;g.add(rim2);
+  // Great Wheel on the waterfront: Streets only (it opened in 2012; the combat missions are set in the 90s)
+  if(mission&&mission.drive){const g=new THREE.Group(),wm=H(0xf0f0f0,0.3),r=26;const rim=new THREE.Mesh(new THREE.TorusGeometry(r,0.6,8,64),wm);g.add(rim);const rim2=rim.clone();rim2.position.z=2;g.add(rim2);
    for(let i=0;i<21;i++){const a=i/21*Math.PI*2,sp=new THREE.Mesh(new THREE.BoxGeometry(0.25,r,0.25),wm);sp.position.set(Math.cos(a)*r/2,Math.sin(a)*r/2,1);sp.rotation.z=a-Math.PI/2;g.add(sp);
      const gd=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.2,2.4),night?new THREE.MeshBasicMaterial({color:new THREE.Color(2,2.4,3),fog:false}):H(0xdde4ea,0.3));gd.position.set(Math.cos(a)*(r+1.5),Math.sin(a)*(r+1.5),1);g.add(gd);}
    for(const s of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,32,1.2),wm);l.position.set(s*8,-16,1);l.rotation.z=s*0.25;g.add(l);}
@@ -2109,7 +2113,7 @@ function buildFreeDrive(){
   // piers with sheds (one carries the Great Wheel)
   const wood=std({color:0x6a5440,roughness:0.9,map:M.walk.map});
   for(const [pz,len] of PIERS){addBox(-188-len/2,pz,len,0.6,34,wood,-0.4,3);collider(-188-len/2,pz,len,0.2,34,-0.2);for(const s of[-1,1]){collider(-188-len/2,pz+s*17.6,len,3,1);addBox(-188-len/2,pz+s*16.9,len,1,0.12,M.metal,0.2,1,false);}collider(-189-len,pz,2,3,36);
-    if(pz!==-20){const sh=new THREE.Mesh(boxGeo(len*0.6,7,20,9,6),[facades[1],facades[1],M.roof,M.roof,facades[1],facades[1]]);sh.position.set(-198-len*0.3,3.7,pz);sh.castShadow=true;world.add(sh);solids.push(sh);collider(-198-len*0.3,pz,len*0.6,7,20,0.2);}
+    if(pz!==-20||!(mission&&mission.drive)){const sh=new THREE.Mesh(boxGeo(len*0.6,7,20,9,6),[facades[1],facades[1],M.roof,M.roof,facades[1],facades[1]]);sh.position.set(-198-len*0.3,3.7,pz);sh.castShadow=true;world.add(sh);solids.push(sh);collider(-198-len*0.3,pz,len*0.6,7,20,0.2);}
     for(let x=-190;x>-188-len;x-=6)for(const s of[-1,1]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,3,8),wood);pl.position.set(x,-1.2,pz+s*16.5);world.add(pl);}}
   // road markings (instanced)
   const dash=[],yel=[],cross=[];
@@ -2911,7 +2915,7 @@ function updLightning(dt){const on=curAtm==='rain';if(!LT.el){LT.el=document.cre
   if(LT.next<0){LT.next=R(7,18);LT.t=0;LT.f=1;const d=R(0.7,3.2),v=R(0.35,0.6);try{noise(3.2,70,0.6,v,'lowpass',d);noise(1.4,180,0.7,v*0.6,'lowpass',d+0.05);noise(0.5,900,0.5,v*0.25,'lowpass',d);}catch(e){}}
   if(LT.f){LT.t+=dt;const t=LT.t,b=Math.exp(-t*14)+0.8*Math.exp(-Math.max(0,t-0.18)*10)*(t>0.18?1:0)+0.35*Math.exp(-Math.max(0,t-0.45)*8)*(t>0.45?1:0);
     LT.el.style.opacity=(0.32*b).toFixed(3);if(LT.hl)LT.hl.intensity=(LT.base||0.3)+3.2*b;if(t>1.6){LT.f=0;LT.el.style.opacity=0;if(LT.hl)LT.hl.intensity=LT.base;}}}
-function applyAtm(k){softFoliage();/* rain is overcast: no hard sun shadows (they drew long sawtooth fir shadows across the Hoh hillsides) */sun.castShadow=!(k==='rain'||RAINF);LT.base=undefined;neonLevel(k);if(M.asph){M.asph.roughness=k==='rain'?0.32:1;M.asph.envMapIntensity=k==='rain'?1.6:1;}if(M.asphExt){M.asphExt.roughness=M.asph.roughness;M.asphExt.envMapIntensity=M.asph.envMapIntensity;}RAYS_BASE=({day:0.5,dusk:0.6,winter:0.45,fogmtn:0.3,rain:RAINF?0:0.1,snow:0.12,night:0})[k]??0.3;fkLamps(k==='night'||k==='dusk'||k==='rain'||k==='fogmtn');const a=ATM[k];curAtm=k;const u=skyMat.uniforms;u.top.value.set(a.top);u.hor.value.set(a.hor);u.bot.value.set(a.bot);u.cl.value=a.cl;u.ccol.value.set(a.cc);u.glow.value=a.glow;u.stars.value=a.stars;
+function applyAtm(k){softFoliage();/* rain is overcast: no hard sun shadows (they drew long sawtooth fir shadows across the Hoh hillsides) */LT.base=undefined;neonLevel(k);if(M.asph){M.asph.roughness=k==='rain'?0.32:1;M.asph.envMapIntensity=k==='rain'?1.6:1;}if(M.asphExt){M.asphExt.roughness=M.asph.roughness;M.asphExt.envMapIntensity=M.asph.envMapIntensity;}RAYS_BASE=({day:0.5,dusk:0.6,winter:0.45,fogmtn:0.3,rain:RAINF?0:0.1,snow:0.12,night:0})[k]??0.3;fkLamps(k==='night'||k==='dusk'||k==='rain'||k==='fogmtn');const a=ATM[k];curAtm=k;const u=skyMat.uniforms;u.top.value.set(a.top);u.hor.value.set(a.hor);u.bot.value.set(a.bot);u.cl.value=a.cl;u.ccol.value.set(a.cc);u.glow.value=a.glow;u.stars.value=a.stars;
   sunDir.set(...a.sun).normalize();sun.color.set(a.sunC);sun.intensity=a.sunI;hemi.color.set(a.hs);hemi.groundColor.set(a.hg);hemi.intensity=a.hi;
   scene.fog.color.set(a.fog);scene.fog.density=a.fd;if(RAINF){scene.fog.density=a.fd*1.25;scene.fog.color.lerp(new THREE.Color(0x6c7a6e),0.7);/* the sky takes the mist's colour, so far ridges melt into it instead of standing as dark cut-outs */const fu=skyMat.uniforms;fu.top.value.copy(scene.fog.color).multiplyScalar(1.12);fu.hor.value.copy(scene.fog.color);fu.bot.value.copy(scene.fog.color);}/* the Hoh: thick rain-forest mist that hides the far end of the trail *//* the Hoh: soft green mist, not a white-out */renderer.toneMappingExposure=a.exp;
   for(const f of facades)f.emissiveIntensity=a.win;M.lamp.emissiveIntensity=k==='night'?9:5;
@@ -3333,7 +3337,7 @@ function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.ma
     if(HELI.flyT!==null&&state==='play'){const t=(HELI.flyT+=dt),H=HELI.H,fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry),fw=Math.max(0,t-3.4),d=fw*fw*2.8;
       H.position.set(HELI.x0+fx*d,HELI.y0+sst(1.2,4,t)*12+fw*fw*0.9,HELI.z0+fz*d);H.rotation.z=-0.22*sst(3.4,5,t);H.rotation.y=HELI.ry+0.15*sst(4,8,t);
       window.HIDEVM=true;$('hud').classList.remove('on');const hp=H.position,px=P.pos.x,pz=P.pos.z,gy=TH?TH(px,pz):P.pos.y;let bx=px-hp.x,bz=pz-hp.z;const bl=Math.hypot(bx,bz)||1;
-      camera.position.set(HELI.x0+bx/bl*Math.max(16,bl),gy+1.9,HELI.z0+bz/bl*Math.max(16,bl));camera.lookAt(hp.x,hp.y+2,hp.z);}}updLightning(Math.min(0.05,dt||0.016));if(RIVER_N)RIVER_N.offset.y=-time*0.12;if(RIVER_F)RIVER_F.offset.y=-time*0.45;{const sd=_rv1.copy(sun.position).sub(sun.target.position).normalize(),cf=camera.getWorldDirection(_rv2),fc=sd.dot(cf);if(fc<=0.05||RAYS_BASE<=0){RAYS.uniforms.amt.value=0;}else{const sp=_rv2.copy(camera.position).addScaledVector(sd,800).project(camera);RAYS.uniforms.sunUv.value.set(sp.x*0.5+0.5,sp.y*0.5+0.5);RAYS.uniforms.amt.value=RAYS_BASE*Math.min(1,(fc-0.05)*2.5);RAYS.uniforms.asp.value=innerWidth/innerHeight;}}if(wMat){wMat.normalMap.offset.x=time*0.006;wMat.normalMap.offset.y=time*0.0035;}grade.uniforms.hurt.value=Math.max(hurtV,P.hp<35?0.26+0.06*Math.sin(time*5):0);
+      camera.position.set(HELI.x0+bx/bl*Math.max(16,bl),gy+1.9,HELI.z0+bz/bl*Math.max(16,bl));camera.lookAt(hp.x,hp.y+2,hp.z);}}updLightning(Math.min(0.05,dt||0.016));{/* sun shadows follow the map and weather actually showing now (they stuck off after leaving the Hoh) */const ws=!(curAtm==='rain'||RAINF);if(sun.castShadow!==ws)sun.castShadow=ws;}if(RIVER_N)RIVER_N.offset.y=-time*0.12;if(RIVER_F)RIVER_F.offset.y=-time*0.45;{const sd=_rv1.copy(sun.position).sub(sun.target.position).normalize(),cf=camera.getWorldDirection(_rv2),fc=sd.dot(cf);if(fc<=0.05||RAYS_BASE<=0){RAYS.uniforms.amt.value=0;}else{const sp=_rv2.copy(camera.position).addScaledVector(sd,800).project(camera);RAYS.uniforms.sunUv.value.set(sp.x*0.5+0.5,sp.y*0.5+0.5);RAYS.uniforms.amt.value=RAYS_BASE*Math.min(1,(fc-0.05)*2.5);RAYS.uniforms.asp.value=innerWidth/innerHeight;}}if(wMat){wMat.normalMap.offset.x=time*0.006;wMat.normalMap.offset.y=time*0.0035;}grade.uniforms.hurt.value=Math.max(hurtV,P.hp<35?0.26+0.06*Math.sin(time*5):0);
   updHUD(dt);raceHUD();jobHUD();
   composer.render();
   if(shotReq){shotReq=false;try{showShot(canvas.toDataURL('image/jpeg',0.92));sfx.pick();}catch(e){feed('Screenshot is not available in this browser');}}
