@@ -1474,11 +1474,11 @@ let locked=false,freeMouse=false;
 function lock(){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 function play(){$('topbar').classList.add('on');if(!mission.drive)view=1;initAudio();if(AC&&AC.state==='suspended')AC.resume();state='play';musicStop();
   ['menu','pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.add('on');lock();}
-$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();cineT=CINE_T0;};
+$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();};
 const toMenu=()=>{state='menu';view=1;document.body.classList.remove('drivemode');$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}for(const e of enemies)clearEnemy(e);for(const e of dying)clearEnemy(e);enemies.length=0;dying.length=0;hitMeshes.length=0;if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}try{loadMission(mission);renderMenu();}catch(e){}
   ['pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.remove('on');$('menu').classList.add('on');showScope(false);renderMenu();try{document.exitPointerLock();}catch(e){}};
 $('qmenu').onclick=toMenu;$('dmenu').onclick=toMenu;$('wmenu').onclick=toMenu;
-$('wnext').onclick=()=>{if(mission.id==='surv'){play();return;}const nx=MISSIONS.slice(MISSIONS.indexOf(mission)+1).find(x=>!x.drive&&x.id!=='surv');if(nx){loadMission(nx);reset();play();cineT=CINE_T0;}};
+$('wnext').onclick=()=>{if(mission.id==='surv'){play();return;}const nx=MISSIONS.slice(MISSIONS.indexOf(mission)+1).find(x=>!x.drive&&x.id!=='surv');if(nx){loadMission(nx);reset();play();}};
 let menuTab='combat';
 /* the How to play panel; opening it frees the mouse so you can close it with a click *//* the pause screen lists the mission's objectives: done, current (with its live status) and still to do */
 function pauseObjectives(){const el=$('pobj');if(!el)return;if(!objs||!objs.length){el.innerHTML='';return;}const n=objs.length,cur=Math.min(Math.max(oi,0),n-1);
