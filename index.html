@@ -119,6 +119,7 @@ body.drivemode #wpn,body.drivemode #xh,body.drivemode #hpw,body.drivemode #wcard
 #obj{position:absolute;left:18px;top:250px;width:min(300px,40vw);padding:9px 13px;border-left:3px solid var(--ac)}
 #oname{font-size:13px;opacity:.7}#otitle{font-size:19px;font-weight:700;line-height:1.15}#osub{font-size:15px;color:var(--ac)}
 #mk{position:absolute;white-space:nowrap;transform:translate(-50%,-100%);text-align:center;display:none;font-size:15px;font-weight:600}
+#hud .fmk{position:absolute;white-space:nowrap;transform:translate(-50%,-100%);text-align:center;font-size:14px;font-weight:600;color:#ffb3a8;text-shadow:0 1px 3px #000;pointer-events:none}#hud .fmk i{display:block;width:12px;height:12px;margin:0 auto 3px;border:2px solid #fff;background:#e0443a;transform:rotate(45deg);box-shadow:0 0 6px #000}
 #mk i{display:block;width:14px;height:14px;margin:0 auto 3px;border:2px solid #fff;background:#f2c14e;transform:rotate(45deg);box-shadow:0 0 6px #000}
 #prompt .bar{display:inline-block;width:90px;height:6px;background:#ffffff30;margin-left:10px;vertical-align:middle}#prompt .bar i{display:block;height:100%;background:var(--ac)}
 #banner{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(38px,6vw,64px);font-weight:700;opacity:0;transition:opacity .4s;color:#fff}
@@ -1346,7 +1347,7 @@ function updPlayer(dt){
 const heroGun=k=>{if(!hero.guns[k]){const g=makeGun(k);scene.add(g.g);hero.guns[k]=g;}return hero.guns[k];};
 function updHero(dt,time){if(!hero)return;
   const entering=doorAnim&&((doorAnim.mode==='in'&&doorAnim.t<0.45)||(doorAnim.mode==='out'&&doorAnim.t>0.4));
-  const vis=!!((state==='menu'&&!mission.drive)||(ride?(entering):((view===3&&!scoped())||entering)));
+  const vis=!!((state==='menu'&&!mission.drive)||(state==='play'&&(cineT>0||(doneT>0&&!(HELI&&HELI.flyT!==null))))||(ride?(ride.kind==='scooter'||entering):((view===3&&!scoped())||entering)));
   if(ride&&ride.kind==='car'&&entering){const h=ride.g.rotation.y,side=new V3(-Math.sin(h),0,-Math.cos(h));poseChar(hero,dt,ride.g.position.clone().addScaledVector(new V3(Math.cos(h),0,-Math.sin(h)),0.2).addScaledVector(side,1.25-Math.min(1,doorAnim.t/0.45)*0.6),h-Math.PI/2+Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=true;for(const k in hero.guns)hero.guns[k].g.visible=hero.guns[k]===hero.gun;return;}
   if(ride){poseChar(hero,dt,ride.g.position.clone().setY(ride.g.position.y+0.13),ride.g.rotation.y-Math.PI/2,0,new V3(),new V3(1,0,0));hero.root.visible=vis;for(const k in hero.guns)hero.guns[k].g.visible=vis&&hero.guns[k]===hero.gun;return;}
   if(state==='menu'){const sp=LV?(mission.spawn||LV.menu||LV.spawn):[0,0,4];/* the idle animation's breathing, slowed so one breath takes 3 s on the title screen */{const ia=hero.acts&&hero.acts.Idle;if(ia){const d=ia.getClip().duration||3;ia.timeScale=d/3;}}poseChar(hero,dt,new V3(sp[0],sp[1],sp[2]),(sp[3]||0)+MENU_YAW,-0.05,new V3(),new V3(0,0,-1));}
@@ -1380,7 +1381,6 @@ function updCamera(dt,time){
   for(const g of menuHid)g.visible=true;menuHid=[];
   if(state==='menu'&&mission.drive&&LV&&LV.car){const c=LV.car.g.position,h=LV.car.g.rotation.y,f=new V3(Math.cos(h),0,-Math.sin(h)),r=new V3(Math.sin(h),0,Math.cos(h)),sw=Math.sin(time*0.18);camera.position.copy(c).addScaledVector(f,5.4).addScaledVector(r,2.4+sw*1.2).setY(0.85+Math.sin(time*0.13)*0.1);camera.lookAt(c.x+f.x*0.6,0.7,c.z+f.z*0.6);{const cp=camera.position,cc=LV.car.g.position,ab=cc.clone().sub(cp),L2=ab.lengthSq()||1;for(const o of [...vehicles,...rivals,...traffic]){const g=o&&o.g;if(!g||o===LV.car||!g.visible)continue;const t=clamp(g.position.clone().sub(cp).dot(ab)/L2,0,1),d=g.position.distanceTo(cp.clone().addScaledVector(ab,t));if(d<3.2||g.position.distanceTo(cp)<8){g.visible=false;menuHid.push(g);}}}fov=40;}
   else if(state==='menu'){const sp=LV?(mission.spawn||LV.menu||LV.spawn):[0,0,4],y0=sp[3]||0,a=y0+0.5+Math.sin(time*0.05)*0.5,cx=sp[0]-Math.sin(a)*3.4,cz=sp[2]-Math.cos(a)*3.4;camera.position.set(cx,(sp[1]||0)+1.7+Math.sin(time*0.2)*0.1,cz);{const dx=sp[0]-cx,dz=sp[2]-cz,L=Math.hypot(dx,dz)||1,rx=-dz/L,rz=dx/L,k=innerWidth>900?-1.35:0;camera.lookAt(sp[0]+rx*k,(sp[1]||0)+1.3,sp[2]+rz*k);}fov=45;}
-  else if(ride&&ride.kind==='scooter'){/* first person on a scooter: look and aim with the mouse while A/D steer */const g=ride.g.position;camera.position.set(g.x,g.y+1.62,g.z);if(!sc){camera.position.y+=Math.sin(bob*2)*0.01;}camera.rotation.set(P.pitch+recoil*0.3+swy,P.yaw+swx,0);fov=72;}
   else if(ride){const v=ride,car=v.kind==='car',h=v.g.rotation.y+camOff,f=new V3(Math.cos(h),0,-Math.sin(h)),sp=Math.hypot(v.vel?v.vel.x:0,v.vel?v.vel.z:0),back=car?6.6:3.4,up=car?2.45:1.75;/* the camera no longer drifts back at speed */
     let tgt=v.g.position.clone().addScaledVector(f,-back).setY(v.g.position.y+up);{const o=v.g.position.clone().setY(v.g.position.y+(car?2:1.6)),d=tgt.clone().sub(o),L=d.length();d.normalize();ray.set(o,d);ray.far=L;const hs=ray.intersectObjects(solids,false).filter(x=>{let q=x.object;while(q){if(q===v.g)return false;q=q.parent;}return true;});ray.far=Infinity;if(hs.length)tgt=o.addScaledVector(d,Math.max(1,hs[0].distance-0.4));}camera.position.lerp(tgt,1-Math.exp(-(car?11+sp*0.9:6)*dt));if(car&&sp>20){camera.position.x+=(Math.random()-0.5)*0.02*(sp-20)/10;camera.position.y+=(Math.random()-0.5)*0.02*(sp-20)/10;}camera.lookAt(v.g.position.clone().addScaledVector(f,car?4:5).setY(v.g.position.y+(car?1.2:1.15)));camOff*=Math.exp(-1.5*dt);fov=Math.min(75,70+sp*0.1);}
   else if(view===1||sc){const hs=Math.hypot(P.vel.x,P.vel.z),b=P.onGround?clamp(hs/4.6,0,1.5):0;
@@ -1392,7 +1392,7 @@ function updCamera(dt,time){
     const d=h.length?Math.max(0.4,h[0].distance-0.3):len;camera.position.copy(eye).addScaledVector(off,d);
     camera.rotation.set(P.pitch+sy+recoil*0.3,P.yaw+sx,0);fov=ads?Math.max(50,W().fov):sprint?76:68;}
   camera.fov=sc?fov:ride?fov:camera.fov+(fov-camera.fov)*(1-Math.exp(-12*dt));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  for(const k of ORDER)fpGuns[k].g.visible=state!=='menu'&&(view===1||(ride&&ride.kind==='scooter'))&&k===cur&&!sc&&(!ride||ride.kind==='scooter');
+  for(const k of ORDER)fpGuns[k].g.visible=state!=='menu'&&view===1&&k===cur&&!sc&&!ride;
   $('zoom').textContent=(zoomI?'8x':'4x')+' · scroll to change zoom · hold Shift to steady · right-click to exit';
   {const want=torchOn===null?(curAtm==='night'||curAtm==='rain'):torchOn;torch.intensity=want&&state==='play'&&!ride?140:0;if(torch.intensity){const fw=camera.getWorldDirection(new V3());torch.position.copy(camera.position).addScaledVector(fw,1.1).add(new V3(0,-0.1,0));torch.target.position.copy(camera.position).addScaledVector(fw,20);
     /* never blinding: the beam dims smoothly when it lands on something close (a roof railing, a wall, the roof under you) */
@@ -1439,7 +1439,7 @@ function startReload(){const iv=I();if(reloadT>0||iv.mag===W().mag||iv.res<=0||s
 function updWeapon(dt){
   fireCd-=dt;swapT=Math.max(0,swapT-dt);spreadNow=Math.max(0,spreadNow-dt*0.06);recoil*=Math.exp(-10*dt);kick*=Math.exp(-(cur==='sniper'?6:18)*dt);
   if(reloadT>0){reloadT-=dt;if(reloadT<=0){reloadT=0;const iv=I(),n=Math.min(W().mag-iv.mag,iv.res);iv.mag+=n;iv.res-=n;}}
-  if(state==='play'&&(!ride||ride.kind==='scooter')&&!vault&&mouseDown&&/* you can shoot from a scooter */fireCd<=0&&reloadT<=0&&swapT<=0&&(W().auto||!trigLatch)){if(I().mag>0){fire();trigLatch=true;}else{startReload();}}
+  if(state==='play'&&!ride&&!vault&&mouseDown&&/* no shooting from a car or a scooter */fireCd<=0&&reloadT<=0&&swapT<=0&&(W().auto||!trigLatch)){if(I().mag>0){fire();trigLatch=true;}else{startReload();}}
   if(flashT>0){flashT-=dt;if(flashT<=0){for(const k of ORDER)fpGuns[k].flash.visible=false;if(hero)for(const k in hero.guns)hero.guns[k].flash.visible=false;}}
   muzzleLight.intensity*=Math.exp(-40*dt);foeLight.intensity*=Math.exp(-40*dt);
   const gun=fpGuns[cur],hs=Math.hypot(P.vel.x,P.vel.z),b=P.onGround?clamp(hs/4.6,0,1.5):0.3,a=adsT;
@@ -1474,11 +1474,11 @@ let locked=false,freeMouse=false;
 function lock(){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 function play(){$('topbar').classList.add('on');if(!mission.drive)view=1;initAudio();if(AC&&AC.state==='suspended')AC.resume();state='play';musicStop();
   ['menu','pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.add('on');lock();}
-$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();};
+$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();cineT=CINE_T0;};
 const toMenu=()=>{state='menu';view=1;document.body.classList.remove('drivemode');$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}for(const e of enemies)clearEnemy(e);for(const e of dying)clearEnemy(e);enemies.length=0;dying.length=0;hitMeshes.length=0;if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}try{loadMission(mission);renderMenu();}catch(e){}
   ['pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.remove('on');$('menu').classList.add('on');showScope(false);renderMenu();try{document.exitPointerLock();}catch(e){}};
 $('qmenu').onclick=toMenu;$('dmenu').onclick=toMenu;$('wmenu').onclick=toMenu;
-$('wnext').onclick=()=>{if(mission.id==='surv'){play();return;}const nx=MISSIONS.slice(MISSIONS.indexOf(mission)+1).find(x=>!x.drive&&x.id!=='surv');if(nx){loadMission(nx);reset();play();}};
+$('wnext').onclick=()=>{if(mission.id==='surv'){play();return;}const nx=MISSIONS.slice(MISSIONS.indexOf(mission)+1).find(x=>!x.drive&&x.id!=='surv');if(nx){loadMission(nx);reset();play();cineT=CINE_T0;}};
 let menuTab='combat';
 /* the How to play panel; opening it frees the mouse so you can close it with a click *//* the pause screen lists the mission's objectives: done, current (with its live status) and still to do */
 function pauseObjectives(){const el=$('pobj');if(!el)return;if(!objs||!objs.length){el.innerHTML='';return;}const n=objs.length,cur=Math.min(Math.max(oi,0),n-1);
@@ -1507,7 +1507,7 @@ const setGfx=()=>{hiQ=GFX!=='med';const U=GFX==='ultra';$('gfx').textContent='Gr
 $('gfx').onclick=()=>{GFX=GFX==='ultra'?'high':GFX==='high'?'med':'ultra';try{localStorage.setItem('lastblock-gfx',GFX);}catch(e){}setGfx();};setGfx();
 function pause(){if(state!=='play')return;state='paused';$('pmis').textContent=(mission&&mission.name)||'';pauseObjectives();musicStart();wheelShow(false);mouseDown=false;showScope(false);$('pause').classList.add('on');$('hud').classList.remove('on');}
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(locked)freeMouse=false;if(was&&!locked&&!freeMouse)pause();$('topbar').classList.toggle('free',freeMouse&&!locked);});
-addEventListener('mousemove',e=>{if(state!=='play'||(freeMouse&&!locked))return;if(wheelOpen){wheelMouse(e.movementX,e.movementY);return;}if(ride&&ride.kind!=='scooter'){camOff=clamp(camOff-e.movementX*0.003,-1.6,1.6);return;}const s=0.0022*(scoped()?camera.fov/72:ads?0.65:1);P.yaw-=e.movementX*s;P.pitch=clamp(P.pitch-e.movementY*s,-1.4,1.4);});
+addEventListener('mousemove',e=>{if(state!=='play'||(freeMouse&&!locked))return;if(wheelOpen){wheelMouse(e.movementX,e.movementY);return;}if(ride){camOff=clamp(camOff-e.movementX*0.003,-1.6,1.6);return;}const s=0.0022*(scoped()?camera.fov/72:ads?0.65:1);P.yaw-=e.movementX*s;P.pitch=clamp(P.pitch-e.movementY*s,-1.4,1.4);});
 canvas.addEventListener('mousedown',e=>{if(state!=='play'||wheelOpen)return;if(freeMouse&&!locked){freeMouse=false;$('hud').classList.remove('free');lock();return;}if(!locked)lock();if(e.button===0){mouseDown=true;}if(e.button===2)ads=!ads;});
 addEventListener('mouseup',e=>{if(e.button===0){mouseDown=false;trigLatch=false;}});
 let wAcc=0,wLast=0,wFire=0;
@@ -1830,8 +1830,8 @@ function enterVehicle(v){if(doorAnim)return;
   if(v.kind==='car'){rigCar(v);doorAnim={v,t:0,mode:'in'};}
   ride=v;if(v.g)v.g.userData.lit=true;/* the car you get into turns its lights on */v.vel=new V3();v.steer=0;v.speed=0;v.gear=1;camOff=0;ads=false;crouch=false;if(v.kind==='car'&&v.rig&&!v.rig.driver){const [sx,sz]=seatPos(v.T,false);v.rig.body.add(v.rig.driver=bust(v.T,sx,sz));}
   if(v.box){const i=boxes.indexOf(v.box);if(i>=0)boxes.splice(i,1);v.box=null;}
-  startEngine(v.kind==='car');noise(0.15,1200,2,0.2);if(v.kind==='scooter'){P.yaw=v.g.rotation.y-Math.PI/2;P.pitch=0;}
-  feed(v.kind==='car'?'W/S throttle and brake, A/D steer, Space handbrake, E to get out':'W/S throttle, A/D steer, mouse to aim and shoot, E to hop off');}
+  startEngine(v.kind==='car');noise(0.15,1200,2,0.2);if(v.kind==='scooter'){P.yaw=v.g.rotation.y-Math.PI/2;P.pitch=0;P.lookOff=0;}
+  feed(v.kind==='car'?'W/S throttle and brake, A/D steer, Space handbrake, E to get out':'W/S throttle, A/D steer, E to hop off');}
 function exitVehicle(){const v=ride;if(doorAnim)return;if(mission.id==='rush'){feed('Stay in the car for the rush');return;}
   if(v.kind==='car'&&Math.hypot(v.vel.x,v.vel.z)>4){feed('Slow down to get out');return;}
   if(v.kind==='car'){doorAnim={v,t:0,mode:'out'};return;}
@@ -1860,12 +1860,13 @@ function updRide(dt){const v=ride,car=v.kind==='car';if(!v.vel)v.vel=new V3();
   v.vel.copy(f).multiplyScalar(vF).addScaledVector(rt,vL);
   // centrifugal slide when cornering hard
   if(car&&Math.abs(yawRate*vF)>9)v.vel.addScaledVector(rt,-Math.sign(yawRate)*(Math.abs(yawRate*vF)-9)*0.08*dt*60*dt);
-  const p=v.g.position;p.x+=v.vel.x*dt;p.z+=v.vel.z*dt;
+  const p=v.g.position;p.x+=v.vel.x*dt;p.z+=v.vel.z*dt;v.hitN=null;
   for(const o of car?[1.6,0,-1.6]:[0]){const c=new V3(p.x+f.x*o,0,p.z+f.z*o),b=c.clone();collideXZ(c,car?0.95:0.35,0.05,1.4);const dx=c.x-b.x,dz=c.z-b.z;
-    if(dx||dz){p.x+=dx;p.z+=dz;const n=new V3(dx,0,dz).normalize(),into=v.vel.dot(n);if(into<0){v.vel.addScaledVector(n,-into*1.3);v.vel.multiplyScalar(0.8);}
+    if(dx||dz){p.x+=dx;p.z+=dz;const n=new V3(dx,0,dz).normalize(),into=v.vel.dot(n);v.hitN=(v.hitN||new V3()).add(n);if(into<0){v.vel.addScaledVector(n,-into*1.3);v.vel.multiplyScalar(0.8);}
       if(-into>6){shake=Math.max(shake,Math.min(0.9,-into*0.05));noise(0.35,180,0.5,0.7,'lowpass');noise(0.2,2500,1,0.25);if(car)hurt(-into*0.35,p.clone().addScaledVector(f,3));}}}
   {const fd=mission&&mission.map==='freedrive',ex=fd?24:1,nd=fd&&p.x>-147&&p.x<119,sd=fd&&p.x>181&&p.x<419;/* in Open city you can drive on into the Space Needle blocks */{const cx=BND.road?roadX(clamp(p.z,BND.z0,BND.z1)):0;p.x=clamp(p.x,cx+BND.x0-ex,cx+BND.x1+(fd?44:ex));}p.z=clamp(p.z,nd?-566:sd?-614:BND.z0-ex,BND.z1+(fd?44:ex));if(fd){/* keep cars inside the fence's rounded corners too */const xe=BND.x1+46,zn=BND.z1+46,zs=BND.z0-25;for(const [cx,cz,r,sx,sz] of[[xe-90,zn-90,88,1,1],[xe-34,zs+34,32,1,-1],[-157,zn-30,28,-1,1],[-167.5,zs+19.5,17.5,-1,-1]]){const dx=p.x-cx,dz=p.z-cz;if(dx*sx>0&&dz*sz>0){const d=Math.hypot(dx,dz);if(d>r){p.x=cx+dx/d*r;p.z=cz+dz/d*r;}}}}if(fd&&p.z<BND.z0-ex){if(p.x<150)p.x=clamp(p.x,-147,119);else p.x=clamp(p.x,181,419);}}const gy=groundAt(p.x,p.z,0.1,0.7);p.y+=((car?gy:gy)-p.y)*Math.min(1,dt*10);
   const spd=Math.hypot(v.vel.x,v.vel.z);
+  {/* wedged against a pole or pillar: if you keep pressing the throttle and the car won't move, ease it back off the obstacle */const push=keys.KeyW||keys.KeyS;if(car&&v.hitN&&push&&spd<0.6){v.stuckT=(v.stuckT||0)+dt;if(v.stuckT>1.0){const n=v.hitN.clone().setY(0);if(n.lengthSq()>1e-6){n.normalize();p.x+=n.x*0.7;p.z+=n.z*0.7;}v.g.rotation.y+=(Math.random()<0.5?-1:1)*0.12;v.vel.set(0,0,0);v.stuckT=0;}}else v.stuckT=0;}
   if(car&&spd>12)for(const e of enemies.slice()){if(Math.hypot(e.pos.x-p.x,e.pos.z-p.z)<2.3){e.hp=0;killEnemy(e,false,f);hmT=0.3;$('hm').className='k';sfx.hit();v.vel.multiplyScalar(0.85);}}
   if(car){const r=v.rig;r.spinA-=vF/v.T.wr*dt;for(const w of r.wheels){w.spin.rotation.z=w.s>0?r.spinA:-r.spinA;w.g.rotation.y=(w.s<0?Math.PI:0)+(w.front?v.steer:0);}
     const latA=vF*yawRate,lonA=aF;r.body.rotation.x=clamp(-latA*0.006,-0.07,0.07);r.body.rotation.z=clamp(lonA*0.004,-0.045,0.045);r.body.position.y=Math.sin(clockT*13)*0.004*Math.min(1,spd/10);
@@ -2967,7 +2968,7 @@ const MISSIONS=[
   goals:'Climb the fire escape to the marked roof, then snipe 14 hostiles moving through the streets.',give:'sniper',
   brief:'Dana\'s evac convoy has to cross downtown. Get up on the roof of the tower on 5th and Pine with the M24 and thin out every Vanguard squad that moves on the street below.',
   outro:'The convoy makes it out. Dana\'s footage shows a Vanguard weapons shipment leaving Elliott Bay tonight. Stop it before it sails.',
-  obj:L=>[{t:'reach',p:L.roof,label:'Climb the fire escape to the roof',b:0,mark:'Roof',hint:'Climb the fire escape stairs to the roof'},{t:'clear',n:14,label:'Snipe the squads in the streets'},{t:'convoy',label:'Cover Dana\'s convoy as it crosses downtown',b:0},{t:'reach',p:L.extract,label:'Climb down and get to the evac point'}]},
+  obj:L=>[{t:'reach',p:L.roof,label:'Climb the fire escape to the roof',b:0,mark:'Roof',hint:'Climb the fire escape stairs to the roof'},{t:'clear',n:14,label:'Snipe the squads in the streets and on the rooftops'},{t:'convoy',label:'Cover Dana\'s convoy as it crosses downtown',b:0},{t:'reach',p:L.extract,label:'Climb down and get to the evac point'}]},
  {id:'m2',enemies:32,name:'Cold harbor',loc:'Elliott Bay docks · dusk',map:'harbor',atm:'dusk',
   goals:'Plant 3 charges (hold E), then reach the boat on the quay.',brief:'Vanguard is loading stolen weapons onto a freighter. Plant charges on the three marked shipments, then get to the boat on the quay before they seal the port.',
   outro:'The shipments go up behind you. The freighter\'s log points to the relay jamming every signal out of the city, up on White Pass. Take it down and the world sees Dana\'s footage.',
@@ -3034,7 +3035,7 @@ function freshDriveCar(m){if(!m.drive||!LV)return;if(LV.car){world.remove(LV.car
   LV.car=m.id==='rush'?raceCar(CARS[3],paints[5],5.4,40,Math.PI/2):raceCar(CARS[3],paints[5],5.4,30,Math.PI/2);
   /* clear any parked car sitting where your car starts */for(const v of [...vehicles]){if(v===LV.car||!v.g||v.kind!=='car')continue;if(v.g.position.distanceTo(LV.car.g.position)<6.5){world.remove(v.g);vehicles.splice(vehicles.indexOf(v),1);if(v.box){const i=boxes.indexOf(v.box);if(i>=0)boxes.splice(i,1);}}}}
 function startMission(){clearConvoy();roofW=0;
-  for(const c of charges)world.remove(c);charges=[];if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}hostageFree=false;if(HELI){HELI.landT=null;HELI.flyT=null;}{const el=$('dhp');if(el)el.style.display='none';}
+  for(const c of charges)world.remove(c);charges=[];if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}hostageFree=false;if(HELI){HELI.landT=null;HELI.flyT=null;HELI.fail=false;}{const el=$('dhp');if(el)el.style.display='none';}
   if(mission.give){give(mission.give,true);equip(mission.give);}
   document.body.classList.toggle('drivemode',!!mission.drive);
   freshDriveCar(mission);
@@ -3108,7 +3109,7 @@ function explode(p,s=1){emit(flames,p,80*s,[3,1.3,0.4,1],9*s,0.9,-1);if(s>=1.3)e
   noise(1.6,300,0.4,1.0,'lowpass');tone(70,25,0.9,0.9);}
 function missionComplete(){
   if(!done.includes(mission.id+'@'+diff)){done.push(mission.id+'@'+diff);try{localStorage.setItem('lastblock-done',JSON.stringify(done));}catch(e){}}
-  doneT=2.5;if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
+  doneT=OUTRO_T;if(mission.id==='m5'&&HELI&&HELI.H){HELI.flyT=0;doneT=9;/* closing shot: the helicopter lifts off with the commander and flies out over the forest */}}
 function showWin(){state='won';if(HELI)HELI.flyT=null;window.HIDEVM=false;$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}showScope(false);mouseDown=false;$('hud').classList.remove('on');$('prompt').style.display='none';
   const idx=MISSIONS.indexOf(mission),nx=mission.drive?null:MISSIONS.slice(idx+1).find(x=>!x.drive&&x.id!=='surv');
   $('wtitle').innerHTML=mission.id==='m5'?'Operation <em>complete</em>':mission.id==='surv'?'You <em>held the line</em>':'Mission <em>complete</em>';$('wstory').textContent=mission.outro;
@@ -3138,7 +3139,7 @@ function updMission(dt){if(mission.id==='m3b'&&O&&O.t==='clear'&&O.cs!==undefine
   if(O.t==='reach'&&Math.random()<dt*14)emit(smoke,O.p,1,[0.35,0.75,0.35,0.55],0.9,6,-1.4,null,0.8);
   if(O.t==='waves'&&wave>O.n&&enemies.length===0&&toSpawn===0)nextObj();
   else if(O.t==='plant'&&O.done>=O.pts.length){banner(O.pts.length>1?'Charges set':'Charge armed',objs[oi+1]?objs[oi+1].label:'');nextObj();}
-  else if(O.t==='reach'){const d=Math.hypot(O.p.x-P.pos.x,O.p.z-P.pos.z)+(O.p.y>2&&P.pos.y<O.p.y-1.2?99:0)+(O.heli&&!(HELI&&HELI.landT>=9&&O.cmdUp&&!enemies.some(e=>e.cmd&&e.hp>0))?99:0),ok=!O.escort||(hostageC&&hostageC.pos.distanceTo(P.pos)<8);
+  else if(O.t==='reach'){const d=Math.hypot(O.p.x-P.pos.x,O.p.z-P.pos.z)+(O.p.y>2&&P.pos.y<O.p.y-1.2?99:0)+(O.heli&&(O.escaped||!(HELI&&HELI.landT>=9&&O.cmdUp&&!enemies.some(e=>e.cmd&&e.hp>0)))?99:0),ok=!O.escort||(hostageC&&hostageC.pos.distanceTo(P.pos)<8);
     if(d<5&&ok){if(O.onDone)event(O.onDone);nextObj();}else if(d<5&&!ok)O.warn='Dana is too far behind';else O.warn='';}
   else if(O.t==='convoy'){updConvoy(dt);}
   else if(O.t==='defend'){const d=Math.hypot(O.p.x-P.pos.x,O.p.z-P.pos.z),ok=d>=12&&d<=48;if(ok)O.left-=dt;O.warn=ok?'':d<12?'Too close to the charge. Back off at least 12 m':'Too far. Stay within 48 m of the tower';if(O.left<=0){if(O.onDone)event(O.onDone);nextObj();}}
@@ -3191,6 +3192,12 @@ function updHostage(dt){const h=hostageC;
   /* Dana is drawn with the real pedestrian model (same face and clothes as the women in the streets), walking when she follows you */if(h.dana){h.root.visible=false;const Dn=h.dana,sp=Math.hypot(h.vel.x,h.vel.z),mv=hostageFree&&sp>0.4;Dn.g.position.copy(h.pos);Dn.g.rotation.y=h.yaw;Dn.C.acts.Walk.setEffectiveWeight(mv?1:0);Dn.C.acts.Idle.setEffectiveWeight(mv?0:1);Dn.C.acts.Walk.timeScale=mv?clamp(sp/1.3,0.6,1.8):1;Dn.C.mixer.update(dt);if(!mv){if(hostageFree)danaRelax(Dn);else danaCower(Dn,h.pos.y);}else danaRelax(Dn,0.55);}else h.root.visible=true;}
 // objective marker projected on screen
 const _mp=new V3();
+/* the last few hostiles show themselves: with two or fewer left they climb onto a rooftop in view (Overwatch) and get red markers you can follow */
+const FMK=[];function updFoeMarks(){if(state==='play'&&O&&O.t==='clear'&&(O.budget||0)>0&&(O.budget+enemies.length)<=2&&cineT<=0&&clockT-(O.forceT||-9)>2){O.forceT=clockT;/* the last ones always show up, so the count never waits on enemies who haven't arrived */if(mission.id==='m3b')roofShooters(O.budget);else{let n=O.budget;for(let k=0;k<n;k++)if(spawnEnemy(false))O.budget=Math.max(0,O.budget-1);}}const show=state==='play'&&O&&!scoped()&&(O.t==='clear'||O.t==='convoy')&&(O.budget||0)<=0&&enemies.length>0&&enemies.length<=2;
+  if(show&&mission.id==='m3b'&&O.t==='clear'){for(const e of enemies.slice()){if(e.perch||e.climber||e.revealed)continue;e.revealed=true;const n0=enemies.length;roofShooters(1);if(enemies.length>n0){const ne=enemies[enemies.length-1];ne.revealed=true;const i=enemies.indexOf(e);if(i>=0){clearEnemy(e);enemies.splice(i,1);}}/* only swap once a rooftop spot was found; otherwise they stay put, still marked */}}
+  for(let k=0;k<Math.max(FMK.length,show?enemies.length:0);k++){if(!FMK[k]){const d=document.createElement('div');d.className='fmk';d.innerHTML='<i></i><span></span>';$('hud').appendChild(d);FMK[k]=d;}const d=FMK[k],e=show?enemies[k]:null;if(!e){d.style.display='none';continue;}
+    _mp.copy(e.pos).setY(e.pos.y+2.2).project(camera);let x=_mp.x,y=_mp.y;const behind=_mp.z>1;if(behind){x=-x;y=-y;}const out=behind||Math.abs(x)>0.92||Math.abs(y)>0.85;if(out){const q=Math.max(Math.abs(x)/0.92,Math.abs(y)/0.85);x/=q;y/=q;}
+    d.style.display='block';d.style.left=((x+1)/2*innerWidth)+'px';d.style.top=((1-y)/2*innerHeight)+'px';d.lastChild.textContent='Hostile '+Math.round(e.pos.distanceTo(P.pos))+'m';}}
 function updMarker(){const el=$('mk');let p=null,lab='';
   if(O){if(O.t==='roam'){p=objPoint();lab=O.job?(O.job.stage?(O.job.type==='taxi'?'Drop-off':'Delivery'):'Passenger'):'Job';}else if(O.t==='plant'){p=O.pts.find(q=>!q.planted);lab='<kbd>E</kbd> Plant';}else if(O.t==='reach'){p=O.p;lab=O.mark||(O.escort?'Extract':mission.map==='harbor'?'Boat':'Evac');}else if(O.t==='defend'){p=O.p;lab='Defend · 12 to 48 m';}else if(O.t==='det'&&charges[0]){p=charges[0].position;lab='<kbd>G</kbd> Charges';}else if(O.t==='enter'){p=O.p;lab='<kbd>E</kbd> Car';}else if(O.t==='race'&&cps[O.i]){p=cps[O.i].p;lab='Gate '+(O.i+1);}else if(O.t==='reach'&&O.p.y>2){p=lobbies.length?new V3(O.p.x+(O.p.x>0?1:-1)*4,0,O.p.z):O.p;lab='Fire escape';if(P.pos.y>2)p=O.p,lab='Roof';}else if(O.t==='free'){p=hostageC?hostageC.pos:O.p;lab=hostageFree?'Dana':'<kbd>E</kbd> Free Dana';}}
   if(!p||state!=='play'||scoped()){el.style.display='none';return;}
@@ -3319,19 +3326,25 @@ new GLTFLoader(manager).load('assets/soldier.glb',g=>{SOLDIER=g;g.scene.updateMa
   hero=makeChar('hero');hero.guns={ar:hero.gun};loadHeroBody();});
 loadMission(MISSIONS[0]);renderMenu();
 const clock=new THREE.Clock();let smokeT=0;
-let cineT=0;
-function cineCam(){const T0=7.5,t=1-cineT/T0,e=x=>x*x*(3-2*x);const P0=new V3(70,95,-130),L0=new V3(0,18,-40),P1=new V3(40,48,150),L1=new V3(roadX(230),8,230),P2=P.pos.clone().add(new V3(0.6,2.0,5.5)),L2=P.pos.clone().add(new V3(0,1.4,-25));
-  let p,l;if(t<0.5){const k=e(t/0.5);p=P0.clone().lerp(P1,k);l=L0.clone().lerp(L1,k);}else{const k=e((t-0.5)/0.5);p=P1.clone().lerp(P2,k);l=L1.clone().lerp(L2,k);}
-  camera.position.copy(p);camera.lookAt(l);camera.fov=50;camera.updateProjectionMatrix();}
+let cineT=0,CINE_HID=false;
+/* mission intro: the camera sweeps in from high over the area down to your soldier and ends in your own eyes (any key skips) */const CINE_T0=6;
+function camClear(from,to){const d=to.clone().sub(from),L=d.length();if(L<0.1)return to;d.normalize();ray.set(from,d);ray.far=L;const hs=ray.intersectObjects(solids,false);ray.far=Infinity;return hs.length?from.clone().addScaledVector(d,Math.max(0.8,hs[0].distance-0.6)):to;}
+function cineCam(){const t=clamp(1-cineT/CINE_T0,0,1),e=x=>x*x*(3-2*x),sp=P.pos.clone(),f=new V3(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),sd=new V3(-f.z,0,f.x),up=new V3(0,1,0);
+  const eye=sp.clone().addScaledVector(up,1.62),P0=sp.clone().addScaledVector(f,-55).addScaledVector(sd,32).addScaledVector(up,48),L0=sp.clone().addScaledVector(f,25),P1=camClear(eye,sp.clone().addScaledVector(f,-9).addScaledVector(sd,3.5).addScaledVector(up,4.5)),L1=sp.clone().addScaledVector(up,1.2),L2=eye.clone().addScaledVector(f,25);
+  let p,l;if(t<0.55){const k=e(t/0.55);p=P0.clone().lerp(P1,k);l=L0.clone().lerp(L1,k);}else{const k=e((t-0.55)/0.45);p=P1.clone().lerp(eye,k);l=L1.clone().lerp(L2,k);}
+  camera.position.copy(p);camera.lookAt(l);camera.fov=t<0.55?52:52+20*e((t-0.55)/0.45);camera.updateProjectionMatrix();}
+/* mission finish: a slow rising orbit round your soldier before the win screen */
+function outroCam(){const k=clamp(1-doneT/OUTRO_T,0,1),a=P.yaw+Math.PI*0.75+k*1.6,r=5+k*7,h=1.8+k*6,c=P.pos.clone().add(new V3(0,1.2,0));const want=new V3(P.pos.x+Math.sin(a)*r,P.pos.y+h,P.pos.z+Math.cos(a)*r);camera.position.copy(camClear(c,want));camera.lookAt(c);camera.fov=55;camera.updateProjectionMatrix();}
+const OUTRO_T=5;
 function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.material.uniforms.time.value+=1/60*0.6;harborWater.material.uniforms.sunDirection.value.copy(sun.position).normalize();}
   const dt=Math.min(clock.getDelta(),0.05)*(wheelOpen?0.25:1),time=clock.elapsedTime;
   updDoor(dt);
   if(state==='play'&&P.hp>0&&P.hp<100&&clockT-P.lastHit>D().regen){P.hp=Math.min(100,P.hp+D().rr*dt);regenOn=true;}else regenOn=false;
   const cine=state==='play'&&cineT>0;if(cine)cineT-=dt;document.body.classList.toggle('cine',cine);
   if(state==='play'&&!cine){clockT+=dt;if(ride)updRide(dt);else if(vault)updVault(dt);else updPlayer(dt);}
-  updCamera(dt,time);if(cine)cineCam();updHero(dt,time);updWeapon(dt);
+  updCamera(dt,time);const outro=state==='play'&&doneT>0&&!(HELI&&HELI.flyT!==null);if(cine)cineCam();else if(outro)outroCam();if(cine||outro){window.HIDEVM=true;$('hud').classList.remove('on');CINE_HID=true;}else if(CINE_HID&&state==='play'&&!(HELI&&HELI.flyT!==null)){CINE_HID=false;window.HIDEVM=false;$('hud').classList.add('on');}updHero(dt,time);updWeapon(dt);
   if(state==='play'&&!cine){updEnemies(dt);updWaves(dt);updMission(dt);if(mission.map==='freedrive')updTraffic(dt);updLoose(dt);updGates();updRivals(dt);updPeds(dt);updExtras(dt);updJobs(dt);updActors(dt);}
-  updSnow(dt,time);updMarker();if(state==='play')updWeather(dt);
+  updSnow(dt,time);updMarker();updFoeMarks();if(state==='play')updWeather(dt);
   smokeT-=dt;if(smokeT<=0){smokeT=0.07;const pc=ride?ride.g.position:P.pos;const near=(mission&&mission.drive)?[]:[...wrecks.map(w=>({p:w,car:1})),...fxWrecks.map(w=>({p:w,car:1})),...dmgSpots.map(d=>({p:d.p,n:d.n}))].map(o=>({...o,d:o.p.distanceTo(pc)})).filter(o=>o.d<110).sort((a,b)=>a.d-b.d).slice(0,7);
     near.forEach((o,i)=>{const fp=o.car?o.p.clone().add(new V3(R(-0.5,0.5),-0.1,R(-0.5,0.5))):o.p.clone().addScaledVector(o.n,0.4);
       emit(flames,fp,o.car?4:3,[2.6,1.0,0.28,0.95],0.8,o.car?0.9:0.8,-3,null,0.55);if(Math.random()<0.6)emit(flames,fp,2,[3.2,1.6,0.5,0.9],0.4,0.45,-3.5,null,0.35);
@@ -3343,14 +3356,14 @@ function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.ma
   for(const T of tracers)if(T.t>0){T.t-=dt;T.m.material.opacity=T.t/0.06;if(T.t<=0)T.m.visible=false;}
   hurtV=Math.max(0,hurtV-dt*1.5);grade.uniforms.time.value=time;if(HELI&&HELI.rot.parent){HELI.rot.rotation.y=time*(HELI.flyT!==null?11:7);HELI.tr.rotation.x=time*20;
     if(HELI.H&&HELI.flyT===null){const H=HELI.H,want=mission&&mission.id==='m5'&&O&&O.heli;if(!want&&state==='play'){H.visible=false;}else if(want){if(HELI.landT==null){HELI.landT=0;feed('Their helicopter is coming in to land');}if(state==='play')HELI.landT+=dt;
-      /* as it touches down, the commander and two guards come out of the trees to board it */if(HELI.landT>=8&&!O.cmdUp&&state==='play'){O.cmdUp=true;const fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry);O.escT=30;for(let k=0;k<3;k++){const q=k===0?new V3(HELI.x0-fz*4.5,0,HELI.z0+fx*4.5):new V3(HELI.x0-fz*(12+k*2)+fx*(k-1.5)*5,0,HELI.z0+fx*(12+k*2)+fz*(k-1.5)*5);if(spawnEnemy(k===0,q)){const e=enemies[enemies.length-1];if(k===0){e.cmd=true;e.hp*=2.5;e.maxHp=e.hp;}}}
+      /* as it touches down, the commander and two guards come out of the trees to board it */if(HELI.landT>=8&&!O.cmdUp&&state==='play'){O.cmdUp=true;const fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry);O.escT=({easy:90,medium:60,hard:45})[diff]||60;/* time to stop him: 90 s on Easy, 60 s on Medium, 45 s on Hard */for(let k=0;k<3;k++){const q=k===0?new V3(HELI.x0-fz*4.5,0,HELI.z0+fx*4.5):new V3(HELI.x0-fz*(12+k*2)+fx*(k-1.5)*5,0,HELI.z0+fx*(12+k*2)+fz*(k-1.5)*5);if(spawnEnemy(k===0,q)){const e=enemies[enemies.length-1];if(k===0){e.cmd=true;e.hp*=2.5;e.maxHp=e.hp;}}}
         feed('Vanguard\'s commander is boarding the helicopter');}
-      /* he is getting away: kill him before the rotors are up to speed */if(O.cmdUp&&state==='play'){const cmdAlive=enemies.some(e=>e.cmd&&e.hp>0);if(cmdAlive){O.escT-=dt;O.hint='Kill the commander before he lifts off: '+Math.max(0,Math.ceil(O.escT))+'s';if(O.escT<=0){die();$('dstat').innerHTML='The commander got away in his helicopter. Get to the landing zone fast and take him down before the rotors are up to speed.';}}else O.hint='The commander is down. Get in the helicopter';}const t=Math.min(1,HELI.landT/9),e=1-Math.pow(1-t,3),fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry);
+      /* he is getting away: kill him before the rotors are up to speed */if(O.cmdUp&&state==='play'){const cmdAlive=enemies.some(e=>e.cmd&&e.hp>0);if(cmdAlive){O.escT-=dt;O.hint='Kill the commander before he lifts off: '+Math.max(0,Math.ceil(O.escT))+'s';if(O.escT<=0&&!O.escaped){/* he gets away: the guards and the commander board, and the helicopter lifts off before the mission-failed screen */O.escaped=true;for(const e of enemies.slice()){clearEnemy(e);}enemies.length=0;HELI.fail=true;HELI.flyT=0;feed('The commander is getting away');}}else O.hint='The commander is down. Get in the helicopter';}const t=Math.min(1,HELI.landT/9),e=1-Math.pow(1-t,3),fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry);
       H.visible=true;H.position.set(HELI.x0-fx*150*(1-e),HELI.y0+60*(1-e)*(1-e*0.3),HELI.z0-fz*150*(1-e));H.rotation.z=0.22*Math.sin(Math.PI*t)*(1-t*0.5);}}
     if(HELI.flyT!==null&&state==='play'){const t=(HELI.flyT+=dt),H=HELI.H,fx=Math.cos(HELI.ry),fz=-Math.sin(HELI.ry),fw=Math.max(0,t-3.4),d=fw*fw*2.8;
       H.position.set(HELI.x0+fx*d,HELI.y0+sst(1.2,4,t)*12+fw*fw*0.9,HELI.z0+fz*d);H.rotation.z=-0.22*sst(3.4,5,t);H.rotation.y=HELI.ry+0.15*sst(4,8,t);
       window.HIDEVM=true;$('hud').classList.remove('on');const hp=H.position,px=P.pos.x,pz=P.pos.z,gy=TH?TH(px,pz):P.pos.y;let bx=px-hp.x,bz=pz-hp.z;const bl=Math.hypot(bx,bz)||1;
-      camera.position.set(HELI.x0+bx/bl*Math.max(16,bl),gy+1.9,HELI.z0+bz/bl*Math.max(16,bl));camera.lookAt(hp.x,hp.y+2,hp.z);}}updLightning(Math.min(0.05,dt||0.016));{/* the screen-space shading pass draws grey and speckled rectangles against the Hoh's foggy hills, so it is off in the rain forest */const ao=hiQ&&!RAINF;if(gtao.enabled!==ao)gtao.enabled=ao;}{/* sun shadows follow the map and weather actually showing now (they stuck off after leaving the Hoh) */const ws=!(curAtm==='rain'||RAINF);if(sun.castShadow!==ws)sun.castShadow=ws;}if(RIVER_N)RIVER_N.offset.y=-time*0.12;if(RIVER_F)RIVER_F.offset.y=-time*0.45;{const sd=_rv1.copy(sun.position).sub(sun.target.position).normalize(),cf=camera.getWorldDirection(_rv2),fc=sd.dot(cf);if(fc<=0.05||RAYS_BASE<=0){RAYS.uniforms.amt.value=0;}else{const sp=_rv2.copy(camera.position).addScaledVector(sd,800).project(camera);RAYS.uniforms.sunUv.value.set(sp.x*0.5+0.5,sp.y*0.5+0.5);RAYS.uniforms.amt.value=RAYS_BASE*Math.min(1,(fc-0.05)*2.5);RAYS.uniforms.asp.value=innerWidth/innerHeight;}}if(wMat){wMat.normalMap.offset.x=time*0.006;wMat.normalMap.offset.y=time*0.0035;}grade.uniforms.hurt.value=Math.max(hurtV,P.hp<35?0.26+0.06*Math.sin(time*5):0);
+      {/* the camera stays near the landing zone, on your side of it, wherever you are */const cr=clamp(bl,16,30),cx=HELI.x0+bx/bl*cr,cz=HELI.z0+bz/bl*cr;camera.position.set(cx,(TH?TH(cx,cz):gy)+1.9,cz);}camera.lookAt(hp.x,hp.y+2,hp.z);if(HELI.fail&&t>8.5){HELI.fail=false;HELI.flyT=null;window.HIDEVM=false;die();$('dstat').innerHTML='The commander got away in his helicopter. Get to the landing zone fast and take him down before the rotors are up to speed.';}}}updLightning(Math.min(0.05,dt||0.016));{/* the screen-space shading pass draws grey and speckled rectangles against the Hoh's foggy hills, so it is off in the rain forest */const ao=hiQ&&!RAINF;if(gtao.enabled!==ao)gtao.enabled=ao;}{/* sun shadows follow the map and weather actually showing now (they stuck off after leaving the Hoh) */const ws=!(curAtm==='rain'||RAINF);if(sun.castShadow!==ws)sun.castShadow=ws;}if(RIVER_N)RIVER_N.offset.y=-time*0.12;if(RIVER_F)RIVER_F.offset.y=-time*0.45;{const sd=_rv1.copy(sun.position).sub(sun.target.position).normalize(),cf=camera.getWorldDirection(_rv2),fc=sd.dot(cf);if(fc<=0.05||RAYS_BASE<=0){RAYS.uniforms.amt.value=0;}else{const sp=_rv2.copy(camera.position).addScaledVector(sd,800).project(camera);RAYS.uniforms.sunUv.value.set(sp.x*0.5+0.5,sp.y*0.5+0.5);RAYS.uniforms.amt.value=RAYS_BASE*Math.min(1,(fc-0.05)*2.5);RAYS.uniforms.asp.value=innerWidth/innerHeight;}}if(wMat){wMat.normalMap.offset.x=time*0.006;wMat.normalMap.offset.y=time*0.0035;}grade.uniforms.hurt.value=Math.max(hurtV,P.hp<35?0.26+0.06*Math.sin(time*5):0);
   updHUD(dt);raceHUD();jobHUD();
   composer.render();
   if(shotReq){shotReq=false;try{showShot(canvas.toDataURL('image/jpeg',0.92));sfx.pick();}catch(e){feed('Screenshot is not available in this browser');}}
