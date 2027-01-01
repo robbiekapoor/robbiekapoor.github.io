@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Last stand</title>
 <meta name="claude:search" content="A browser 3D military shooter set in a war-torn modern city block at golden hour, with rigged animated soldiers. Play in first person, collect an assault rifle, SMG, shotgun, sniper rifle, light machine gun and pistol from caches inside enterable buildings, scope in, loot ammo from fallen soldiers and survive waves of enemies. Realistic look with photo textures, detailed cars, ambient occlusion, smoke and muzzle flashes, plus a radar minimap and compass HUD. Similar to modern military first-person shooters and wave survival modes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,13 +30,59 @@ body.cine #hud>*:not(#banner){opacity:0!important}body.cine::before,body.cine::a
 #pobj{margin:10px 0 18px;font:500 16px "Barlow",sans-serif;max-width:520px}#pobj .pc{font:700 13px "Barlow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#f5b84a;margin-bottom:8px}
 #pobj .po{display:flex;gap:10px;align-items:baseline;padding:3px 0;color:#ffffffb0}#pobj .po i{font-style:normal;width:18px;text-align:center}#pobj .po.d{color:#ffffff70;text-decoration:line-through}#pobj .po.c{color:#fff;font-weight:600}#pobj .po.c i{color:#f5b84a}#pobj .ps{color:#f5b84a;font-size:14px;margin:2px 0 0 28px}
 #dhpb{height:8px;background:#ffffff1c;margin-top:4px;border-radius:2px;overflow:hidden}#dhpf{height:100%;width:100%;background:linear-gradient(90deg,#f5b84a,#ffe0a0);transition:width .15s}#dhp.low #dhpf{background:#e05040}
+
+/* phone and tablet controls */
+body.touch{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body.touch #c,body.touch #hud{touch-action:none}
+#tc{display:none;position:fixed;inset:0;z-index:30;pointer-events:none;font-family:"Barlow Condensed",sans-serif}
+#tc.on{display:block}
+#tc .tb{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid #ffffff70;background:#1a1816a0;color:#fff;font:700 13px "Barlow Condensed",sans-serif;letter-spacing:.04em;width:58px;height:58px;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
+#tc .tb.dn{background:#f2c14ecc;color:#1a1816;border-color:#f2c14e}
+#tc .tb.sel{border-color:#f2c14e;color:#f2c14e}
+#tfire{right:calc(22px + env(safe-area-inset-right));bottom:34px;width:86px!important;height:86px!important;font-size:17px!important;background:#8a2a22b0!important;border-color:#ff8a7a!important}
+#tfire.dn{background:#e0443ae0!important;color:#fff!important}
+#taim{right:calc(122px + env(safe-area-inset-right));bottom:30px}
+#tjump{right:calc(30px + env(safe-area-inset-right));bottom:132px}
+#tcrouch{right:calc(100px + env(safe-area-inset-right));bottom:104px}
+#treload{right:calc(190px + env(safe-area-inset-right));bottom:30px}
+#tswap{right:calc(170px + env(safe-area-inset-right));bottom:100px}
+#tuse,#tzoom,#tmed{display:none!important}
+#tuse.show,#tzoom.show,#tmed.show{display:flex!important}
+#tuse{right:calc(108px + env(safe-area-inset-right));bottom:172px;border-color:#7fd1ff!important}
+#tzoom{right:calc(196px + env(safe-area-inset-right));bottom:168px}
+#tmed{left:calc(18px + env(safe-area-inset-left));top:212px;width:48px!important;height:48px!important;font-size:12px!important;border-color:#7fe08a!important}
+#tlight{left:calc(74px + env(safe-area-inset-left));top:212px;width:48px!important;height:48px!important;font-size:12px!important}
+#tc.ride #tfire,#tc.ride #taim,#tc.ride #tjump,#tc.ride #tcrouch,#tc.ride #treload,#tc.ride #tswap,#tc.ride #tzoom,#tc.ride #tmed,#tc.ride #tlight{display:none!important}
+#tc.ride #tuse{right:calc(30px + env(safe-area-inset-right));bottom:40px}
+#tstick{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff55;background:#00000030;display:none}
+#tstick.on{display:block}
+#tstick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:#ffffffa0;box-shadow:0 2px 8px #0008}
+#trot{display:none;position:fixed;inset:0;z-index:200;background:#0e0d0c;color:#eee;align-items:center;justify-content:center;text-align:center;font-family:Barlow,system-ui,sans-serif}
+#trot b{display:block;font:700 28px "Barlow Condensed",sans-serif;margin-bottom:6px}
+@media (orientation:portrait){body.touch #trot{display:flex}}
+/* smaller readouts on phones so the controls have room */
+body.touch #hud #keysbar,body.touch #hud #compass{display:none!important}
+body.touch #slots span{pointer-events:auto}
+body.touch #menu,body.touch #help,body.touch #pause,body.touch #win,body.touch #dead{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media (max-height:500px){body.touch #hud #radar{transform:scale(.62);transform-origin:top left}
+  body.touch #hud #obj{top:140px;transform:scale(.7);transform-origin:top left}
+  body.touch #hud #hpw{left:50%;bottom:6px;transform:translateX(-50%) scale(.6);transform-origin:bottom center}
+  body.touch.tride #hud #hpw{left:14px;transform:scale(.6);transform-origin:bottom left}
+  body.touch #hud #wpn{top:96px;right:8px;bottom:auto;transform:scale(.6);transform-origin:top right}
+  body.touch #hud #score{top:52px;right:8px;transform:scale(.7);transform-origin:top right}
+  body.touch #hud #feed{top:196px;right:12px;transform:scale(.75);transform-origin:top right}
+  body.touch #topbar{zoom:.75}
+  body.touch .ov{padding:12px 22px;align-items:flex-start}
+  body.touch .ov .p{max-height:calc(100vh - 24px)}
+  body.touch .ov h1{font-size:40px;margin-bottom:4px}
+  body.touch #tagline{display:none}
+  body.touch #menu #play{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:16px;z-index:5;box-shadow:0 4px 18px #000a}
+  body.touch #menu h1{font-size:40px}
+  body.touch #mlist{grid-template-columns:repeat(3,1fr)}
+  body.touch .ov p{font-size:14px;margin-bottom:8px}}
 </style>
 </head>
 <body>
-<div id="mobilenote" style="display:none;position:fixed;inset:0;z-index:99;background:rgba(14,13,12,.96);color:#eee;font-family:Barlow,system-ui,sans-serif;align-items:center;justify-content:center;text-align:center;padding:28px">
-<div style="max-width:440px"><div style="font:700 40px 'Barlow Condensed',sans-serif;letter-spacing:.02em;margin-bottom:10px">Last <span style="color:#f2c14e">stand</span></div>
-<p style="font-size:18px;line-height:1.5;margin:0 0 18px">This game is made for a computer with a keyboard and mouse. It can't be played on a phone or tablet. Please open this page on a desktop or laptop.</p>
-<button onclick="document.getElementById('mobilenote').style.display='none'" style="font:600 16px Barlow,sans-serif;padding:12px 22px;border-radius:6px;border:1px solid #666;background:#2a2826;color:#eee">Back to menu</button></div></div>
 <script>(function(){var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches,fine=window.matchMedia&&matchMedia('(any-pointer: fine)').matches,ua=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);window.IS_MOBILE=!!(ua||(touch&&coarse&&!fine));})();</script>
 
 <canvas id="c"></canvas>
@@ -1486,7 +1532,7 @@ let locked=false,freeMouse=false;
 function lock(){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
 function play(){$('topbar').classList.add('on');if(!mission.drive)view=1;initAudio();if(AC&&AC.state==='suspended')AC.resume();state='play';musicStop();
   ['menu','pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.add('on');lock();}
-$('play').onclick=()=>{if(window.IS_MOBILE){$('mobilenote').style.display='flex';return;}if(!loaded)return;loadMission(mission);reset();play();};
+$('play').onclick=()=>{if(!loaded)return;loadMission(mission);reset();play();};
 const toMenu=()=>{state='menu';view=1;document.body.classList.remove('drivemode');$('topbar').classList.remove('on');musicStart();if(ride){ride=null;stopEngine();}for(const e of enemies)clearEnemy(e);for(const e of dying)clearEnemy(e);enemies.length=0;dying.length=0;hitMeshes.length=0;if(hostageC){scene.remove(hostageC.root);if(hostageC.dana)scene.remove(hostageC.dana.g);hostageC=null;}try{loadMission(mission);renderMenu();}catch(e){}
   ['pause','dead','win'].forEach(i=>$(i).classList.remove('on'));$('hud').classList.remove('on');$('menu').classList.add('on');showScope(false);renderMenu();try{document.exitPointerLock();}catch(e){}};
 $('qmenu').onclick=toMenu;$('dmenu').onclick=toMenu;$('wmenu').onclick=toMenu;
@@ -3403,6 +3449,48 @@ function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.ma
   if(shotReq){shotReq=false;try{showShot(canvas.toDataURL('image/jpeg',0.92));sfx.pick();}catch(e){feed('Screenshot is not available in this browser');}}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+/* ---------- phone and tablet controls: a move stick on the left, drag to look on the right, and buttons; they drive the same controls as the keyboard and mouse ---------- */
+const TOUCH=!!window.IS_MOBILE||/[?&]touch=1/.test(location.search);
+if(TOUCH){document.body.classList.add('touch');
+  if(!localStorage.getItem('lastblock-gfx')){GFX='med';setGfx();}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,GFX==='ultra'?1.5:1));composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  const tc=document.createElement('div');tc.id='tc';tc.innerHTML=`<div id="tstick"><i></i></div>
+  <button class="tb" id="tfire" aria-label="Fire">FIRE</button><button class="tb" id="taim" aria-label="Aim">AIM</button><button class="tb" id="tjump" aria-label="Jump">JUMP</button><button class="tb" id="tcrouch" aria-label="Crouch">CROUCH</button><button class="tb" id="treload" aria-label="Reload">RELOAD</button><button class="tb" id="tswap" aria-label="Switch weapon">SWAP</button><button class="tb" id="tuse" aria-label="Use">USE</button><button class="tb" id="tmed" aria-label="Med kit">MED</button><button class="tb" id="tzoom" aria-label="Zoom">ZOOM</button><button class="tb" id="tlight" aria-label="Flashlight">LIGHT</button>`;document.body.appendChild(tc);
+  const rot=document.createElement('div');rot.id='trot';rot.innerHTML='<div><b>Turn your phone sideways</b><span>Last stand plays in landscape.</span></div>';document.body.appendChild(rot);
+  const T=$('tc'),stick=$('tstick'),knob=stick.firstChild;let mv=null,lk=null,fireId=null;const R0=52;
+  const setMove=(x,y)=>{const d=Math.hypot(x,y);keys.KeyW=y<-0.3;keys.KeyS=y>0.35;keys.KeyA=x<-0.35;keys.KeyD=x>0.35;keys.ShiftLeft=d>0.93&&y<-0.6&&!ride;};
+  const look=(dx,dy)=>{if(state!=='play')return;if(ride){camOff=clamp(camOff-dx*0.006,-1.6,1.6);return;}const s=0.0052*(scoped()?camera.fov/72:ads?0.6:1);P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.4,1.4);};
+  const onBtn=t=>t.target&&t.target.closest&&t.target.closest('.tb,#slots span,#topbar,#trot');
+  const skipCine=()=>{if(cineT>0&&state==='play'){cineT=0;return true;}return false;};
+  addEventListener('touchstart',e=>{if(state!=='play')return;if(skipCine()){e.preventDefault();return;}for(const t of e.changedTouches){if(onBtn(t))continue;e.preventDefault();
+      if(t.clientX<innerWidth*0.42&&!mv){mv={id:t.identifier,x:t.clientX,y:t.clientY};stick.style.left=t.clientX+'px';stick.style.top=t.clientY+'px';stick.classList.add('on');knob.style.transform='';}
+      else if(!lk)lk={id:t.identifier,x:t.clientX,y:t.clientY};}},{passive:false});
+  addEventListener('touchmove',e=>{if(state!=='play')return;for(const t of e.changedTouches){if(mv&&t.identifier===mv.id){let x=(t.clientX-mv.x)/R0,y=(t.clientY-mv.y)/R0;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d;}knob.style.transform=`translate(${x*R0}px,${y*R0}px)`;setMove(x,y);e.preventDefault();}
+      else if(lk&&t.identifier===lk.id){look(t.clientX-lk.x,t.clientY-lk.y);lk.x=t.clientX;lk.y=t.clientY;e.preventDefault();}}},{passive:false});
+  const end=e=>{for(const t of e.changedTouches){if(mv&&t.identifier===mv.id){mv=null;setMove(0,0);stick.classList.remove('on');}if(lk&&t.identifier===lk.id)lk=null;}};
+  addEventListener('touchend',end);addEventListener('touchcancel',end);
+  /* buttons: fire is held and can be dragged to keep aiming; the rest are taps */
+  const fire=$('tfire');
+  fire.addEventListener('touchstart',e=>{e.preventDefault();if(skipCine())return;const t=e.changedTouches[0];fireId={id:t.identifier,x:t.clientX,y:t.clientY};if(state==='play'&&!wheelOpen&&!ride)mouseDown=true;fire.classList.add('dn');},{passive:false});
+  fire.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(fireId&&t.identifier===fireId.id){look(t.clientX-fireId.x,t.clientY-fireId.y);fireId.x=t.clientX;fireId.y=t.clientY;}},{passive:false});
+  const fEnd=e=>{for(const t of e.changedTouches)if(fireId&&t.identifier===fireId.id){fireId=null;mouseDown=false;trigLatch=false;fire.classList.remove('dn');}};fire.addEventListener('touchend',fEnd);fire.addEventListener('touchcancel',fEnd);
+  const key=(code)=>{dispatchEvent(new KeyboardEvent('keydown',{code}));dispatchEvent(new KeyboardEvent('keyup',{code}));};
+  const tap=(id,f)=>{const b=$(id);b.addEventListener('touchstart',e=>{e.preventDefault();if(skipCine())return;b.classList.add('dn');if(state==='play')f();},{passive:false});const up=()=>b.classList.remove('dn');b.addEventListener('touchend',up);b.addEventListener('touchcancel',up);b.addEventListener('click',()=>{if(state==='play')f();});};
+  tap('taim',()=>{ads=!ads;});tap('treload',()=>key('KeyR'));tap('tcrouch',()=>{crouch=!crouch;});tap('tswap',()=>key('KeyQ'));tap('tmed',()=>key('KeyH'));tap('tlight',()=>key('KeyL'));
+  tap('tuse',()=>key('KeyE'));tap('tzoom',()=>{zoomI=zoomI?0:1;});
+  {const j=$('tjump');j.addEventListener('touchstart',e=>{e.preventDefault();if(skipCine())return;keys.Space=true;j.classList.add('dn');},{passive:false});const ju=()=>{keys.Space=false;j.classList.remove('dn');};j.addEventListener('touchend',ju);j.addEventListener('touchcancel',ju);}
+  /* tap a weapon in the list to pick it */
+  $('slots').addEventListener('touchstart',e=>{const sp=e.target.closest('span');if(!sp||state!=='play')return;e.preventDefault();const k=sp.dataset.k;if(inv[k])equip(k);else feed(`${WPN[k].name} not found yet`);},{passive:false});
+  /* show only the buttons that make sense right now */
+  let tcLast='';setInterval(()=>{if(state==='play'&&innerHeight>innerWidth)pause();/* held upright: pause until the phone is turned sideways */const on=state==='play'&&cineT<=0;const sc=on&&scoped()&&cur==='sniper';const st=[on,!!ride,!!promptAct,sc,!!medkit,crouch,ads].join();if(st===tcLast)return;tcLast=st;
+    T.classList.toggle('on',on);T.classList.toggle('ride',!!ride);document.body.classList.toggle('tride',!!ride);$('tuse').classList.toggle('show',!!ride||!!promptAct);$('tuse').textContent=ride?'EXIT':'USE';$('tzoom').classList.toggle('show',sc);$('tmed').classList.toggle('show',!!medkit);$('tcrouch').classList.toggle('sel',!!crouch);$('taim').classList.toggle('sel',!!ads);
+    if(!on){mv=null;lk=null;fireId=null;setMove(0,0);stick.classList.remove('on');mouseDown=false;keys.Space=false;}},120);
+  /* the Controls panel describes the touch controls */
+  {const hb=document.querySelector('#help .hb');if(hb){const r=(k,t)=>`<div class="hr"><span class="hk"><kbd>${k}</kbd></span><span>${t}</span></div>`;hb.innerHTML=`<div class="hc"><h3>On foot</h3>${r('Left thumb','Touch anywhere on the left side and slide to move')}${r('Push to the edge','Sprint')}${r('Right thumb','Drag on the right side to look around')}${r('FIRE','Hold to shoot. Slide while holding to keep aiming')}${r('AIM','Aim down the sights or the scope')}${r('ZOOM','Change scope zoom (sniper rifle)')}${r('RELOAD','Reload')}${r('JUMP','Jump or vault')}${r('CROUCH','Crouch or stand')}${r('SWAP','Switch to your last weapon')}${r('Weapon list','Tap a weapon to pick it')}${r('USE','Open doors, pick things up, get in vehicles')}${r('MED','Med kit (below 35 health)')}${r('LIGHT','Flashlight')}</div><div class="hc"><h3>Vehicles</h3>${r('Left thumb','Up for gas, down to brake or reverse, left and right to steer')}${r('Right thumb','Look around')}${r('EXIT','Get out')}</div><div class="hc"><h3>Tips</h3>${r('Pause','The pause button at the top right')}${r('Landscape','Hold your phone sideways')}</div>`;}}
+  /* full screen on phones that allow it, so the browser bars don't cover the controls */
+  $('play').addEventListener('click',()=>{try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}catch(_){}},true);
+}
+
 }
 </script>
 </body>
