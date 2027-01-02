@@ -3477,13 +3477,14 @@ requestAnimationFrame(frame);
 const TOUCH=!!window.IS_MOBILE||/[?&]touch=1/.test(location.search);
 if(TOUCH){document.body.classList.add('touch');$('gfx').textContent='Gfx: '+GFX.replace('med','medium');
   if(!localStorage.getItem('lastblock-gfx')){GFX='med';setGfx();}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,GFX==='ultra'?1.5:1));composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight);
+  const pxWant=()=>Math.min(devicePixelRatio||1,state==='play'?({low:1,med:1.35,high:1.6,ultra:2})[GFX]||1.35:2);
+  const pxApply=()=>{const w=pxWant();if(Math.abs(renderer.getPixelRatio()-w)<0.01)return;renderer.setPixelRatio(w);composer.setPixelRatio(w);composer.setSize(innerWidth,innerHeight);try{grade.uniforms.px.value.set(1/(innerWidth*w),1/(innerHeight*w));}catch(_){}};pxApply();setInterval(pxApply,400);
   const tc=document.createElement('div');tc.id='tc';tc.innerHTML=`<div id="tstick"><i></i></div>
   <button class="tb" id="tfire" aria-label="Fire">FIRE</button><button class="tb" id="taim" aria-label="Aim">AIM</button><button class="tb" id="tjump" aria-label="Jump">JUMP</button><button class="tb" id="tcrouch" aria-label="Crouch">CROUCH</button><button class="tb" id="treload" aria-label="Reload">RELOAD</button><button class="tb" id="tswap" aria-label="Switch weapon">SWAP</button><button class="tb" id="tuse" aria-label="Use">USE</button><button class="tb" id="tmed" aria-label="Med kit">MED</button><button class="tb" id="tzoom" aria-label="Zoom">ZOOM</button><button class="tb" id="tlight" aria-label="Flashlight">LIGHT</button><button class="tb" id="tauto" aria-label="Auto fire">AUTO</button>`;document.body.appendChild(tc);
   const rot=document.createElement('div');rot.id='trot';rot.innerHTML='<div><b>Turn your phone sideways</b><span>Last stand plays in landscape.</span></div>';document.body.appendChild(rot);
   const T=$('tc'),stick=$('tstick'),knob=stick.firstChild;let mv=null,lk=null,fireId=null;const R0=52;
   window.TMV={x:0,y:0,m:0};const setMove=(x,y)=>{const d=Math.hypot(x,y);TMV.x=x;TMV.y=y;TMV.m=d;keys.KeyW=y<-0.3;keys.KeyS=y>0.35;keys.KeyA=x<-0.35;keys.KeyD=x>0.35;keys.ShiftLeft=d>0.93&&y<-0.6&&!ride;};
-  const look=(dx,dy)=>{if(state!=='play')return;LOOKT=performance.now();if(ride){camOff=clamp(camOff-dx*0.006,-1.6,1.6);return;}const sp=Math.hypot(dx,dy),acc=1+Math.min(1,sp/28)*0.7;/* quick flicks turn further, slow drags stay precise */const s=0.0046*acc*AA.slow*(scoped()?camera.fov/72:ads?0.6:1);P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.4,1.4);};
+  const look=(dx,dy)=>{if(state!=='play')return;LOOKT=performance.now();LDX=dx;LDY=dy;if(ride){camOff=clamp(camOff-dx*0.006,-1.6,1.6);return;}const sp=Math.hypot(dx,dy),acc=1+Math.min(1,sp/28)*0.7;/* quick flicks turn further, slow drags stay precise */const s=0.0046*acc*AA.slow*(scoped()?Math.max(0.35,camera.fov/72):ads?0.8:1);P.yaw-=dx*s;P.pitch=clamp(P.pitch-dy*s,-1.4,1.4);};
   const onBtn=t=>t.target&&t.target.closest&&t.target.closest('.tb,#slots span,#topbar,#trot');
   const skipCine=()=>{if(cineT>0&&state==='play'){cineT=0;return true;}return false;};
   addEventListener('touchstart',e=>{if(state!=='play')return;if(skipCine()){e.preventDefault();return;}for(const t of e.changedTouches){if(onBtn(t))continue;e.preventDefault();
@@ -3494,7 +3495,7 @@ if(TOUCH){document.body.classList.add('touch');$('gfx').textContent='Gfx: '+GFX.
   const end=e=>{for(const t of e.changedTouches){if(mv&&t.identifier===mv.id){mv=null;setMove(0,0);stick.classList.remove('on');}if(lk&&t.identifier===lk.id)lk=null;}};
   addEventListener('touchend',end);addEventListener('touchcancel',end);
   /* aim help on phones: the view slows and leans toward a hostile near the crosshair, and fires by itself when the crosshair is on one */
-  let LOOKT=0;const AA={slow:1,auto:false,t:null,lt:0,vis:new Map()};const _ae=new V3(),_ad=new V3(),_af=new V3();
+  let LOOKT=0,LDX=0,LDY=0;const AA={slow:1,auto:false,t:null,lt:0,vis:new Map()};const _ae=new V3(),_ad=new V3(),_af=new V3();
   const aaStep=()=>{const now=performance.now(),dt=Math.min(0.05,(now-(AA.lt||now))/1000);AA.lt=now;AA.slow=1;AA.t=null;
     const live=state==='play'&&!ride&&!vault&&cineT<=0&&!(doneT>0)&&P.hp>0;
     if(!live){if(AA.auto&&!fireId){mouseDown=false;trigLatch=false;}AA.auto=false;return;}
@@ -3503,11 +3504,13 @@ if(TOUCH){document.body.classList.add('touch');$('gfx').textContent='Gfx: '+GFX.
     for(const e of enemies){if(!(e.hp>0)||e.dead||e.dying)continue;_ad.set(e.pos.x,e.pos.y+(e.crouch?0.95:1.3),e.pos.z).sub(_ae);const d=_ad.length();if(d>rng||d<0.5)continue;
       const a=Math.acos(clamp(_ad.dot(_af)/d,-1,1)),cone=Math.max(0.1,Math.atan(1.6/d))*(ads||sc?1.3:1);if(a>cone||a>=bestA)continue;
       let v=AA.vis.get(e);if(!v||now-v.t>150){v={t:now,ok:los(_ae,_ad.clone().add(_ae))};AA.vis.set(e,v);}if(!v.ok)continue;best=e;bestA=a;bestD=d;}
-    if(best){AA.t=best;AA.slow=0.5;
+    if(best){AA.t=best;AA.slow=0.7;
       /* lean toward the target only while the player is moving, looking or shooting, so it never steals the view */
-      const active=TMV.m>0.1||now-LOOKT<250||mouseDown||ads;if(active){_ad.set(best.pos.x,best.pos.y+(best.crouch?0.95:1.3),best.pos.z).sub(_ae);
+      /* pull only while moving or shooting, never while the player drags away from the target, and never faster than a gentle nudge */
+      const away=now-LOOKT<300&&(LDX*(Math.atan2(Math.sin(Math.atan2(-_ad.x,-_ad.z)-P.yaw),Math.cos(Math.atan2(-_ad.x,-_ad.z)-P.yaw)))>0||Math.abs(LDY)>Math.abs(LDX)*1.5);if(away)AA.slow=1;
+      const active=!away&&(TMV.m>0.1||mouseDown);if(active){_ad.set(best.pos.x,best.pos.y+(best.crouch?0.95:1.3),best.pos.z).sub(_ae);
         const ty=Math.atan2(-_ad.x,-_ad.z),tp=Math.atan2(_ad.y,Math.hypot(_ad.x,_ad.z));let dy=ty-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
-        const k=1-Math.exp(-(mouseDown||ads?8:4.5)*dt);P.yaw+=dy*k;P.pitch=clamp(P.pitch+(tp-P.pitch)*k,-1.4,1.4);}
+        const k=1-Math.exp(-(mouseDown?6:3.5)*dt),cap=0.9*dt;P.yaw+=clamp(dy*k,-cap,cap);if(mouseDown)P.pitch=clamp(P.pitch+clamp((tp-P.pitch)*k*0.5,-cap*0.5,cap*0.5),-1.4,1.4);}
       const onT=bestA<Math.atan(0.5/bestD)+0.02;const canAuto=AUTOFIRE&&onT&&!(cur==='sniper'&&!sc)&&!fireId;
       if(canAuto){AA.auto=true;mouseDown=true;if(!W().auto&&fireCd<=0)trigLatch=false;}else if(AA.auto&&!fireId){AA.auto=false;mouseDown=false;trigLatch=false;}}
     else if(AA.auto&&!fireId){AA.auto=false;mouseDown=false;trigLatch=false;}
