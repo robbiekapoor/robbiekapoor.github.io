@@ -64,6 +64,9 @@ body.touch #c,body.touch #hud{touch-action:none}
 body.touch #hud #keysbar,body.touch #hud #compass{display:none!important}
 body.touch #slots span{pointer-events:auto}
 body.touch .ov{align-items:flex-start}
+#play2{display:none;margin:0 0 10px}
+body.touch #play2{display:inline-block}
+@media (max-height:560px),(pointer:coarse){#play2{display:inline-block}.ov{align-items:flex-start}}
 body.touch #menu #play{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));bottom:auto;left:auto;margin:0;z-index:60;box-shadow:0 4px 18px #000a}
 body.touch #menu,body.touch #help,body.touch #pause,body.touch #win,body.touch #dead{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch}
 @media (max-height:500px){body.touch #hud #radar{transform:scale(.62);transform-origin:top left}
@@ -84,7 +87,7 @@ body.touch #menu,body.touch #help,body.touch #pause,body.touch #win,body.touch #
 </style>
 </head>
 <body>
-<script>(function(){var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches,fine=window.matchMedia&&matchMedia('(any-pointer: fine)').matches,ua=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);window.IS_MOBILE=!!(ua||(touch&&coarse&&!fine));})();</script>
+<script>(function(){var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0,coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches,fine=window.matchMedia&&matchMedia('(any-pointer: fine)').matches,ua=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);window.IS_MOBILE=!!(ua||(touch&&coarse));})();</script>
 
 <canvas id="c"></canvas>
 
@@ -274,7 +277,7 @@ body.drivemode #wpn,body.drivemode #xh,body.drivemode #hpw,body.drivemode #wcard
 <div id="menu" class="ov on"><div class="p">
   <h1>Last <em>stand</em></h1>
   <p id="tagline">A private army has seized parts of Washington State. Fight it from downtown Seattle to the Cascades and the Hoh Rain Forest in six missions, or hold the line in Survival.</p>
-  <div id="mtabs" class="seg tabs" role="tablist"><button data-t="combat" class="sel">Combat</button><button data-t="drive">Streets</button></div><script>/* the public GitHub build is the combat game only */if(/(^|\.)github\.io$/.test(location.hostname))document.getElementById('mtabs').style.display='none';</script>
+  <button class="btn" id="play2" type="button" disabled>Loading…</button><div id="mtabs" class="seg tabs" role="tablist"><button data-t="combat" class="sel">Combat</button><button data-t="drive">Streets</button></div><script>/* the public GitHub build is the combat game only */if(/(^|\.)github\.io$/.test(location.hostname))document.getElementById('mtabs').style.display='none';</script>
   <div id="mlist"></div>
   <p id="mbrief" class="brief"></p>
   <div class="row cmb"><span class="lab">Difficulty</span><div id="dsel" class="seg"></div></div>
@@ -3450,6 +3453,8 @@ function frame(){updTreeLOD();if(harborWater&&harborWater.parent){harborWater.ma
   if(shotReq){shotReq=false;try{showShot(canvas.toDataURL('image/jpeg',0.92));sfx.pick();}catch(e){feed('Screenshot is not available in this browser');}}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
+/* a second Deploy button near the top of the menu for phones, tablets and short screens; it mirrors the main one */
+{const a=$('play'),b=$('play2');if(b){const sync=()=>{b.textContent=a.textContent;b.disabled=a.disabled;};new MutationObserver(sync).observe(a,{childList:true,characterData:true,subtree:true,attributes:true});sync();b.addEventListener('click',()=>a.click());}}
 /* ---------- phone and tablet controls: a move stick on the left, drag to look on the right, and buttons; they drive the same controls as the keyboard and mouse ---------- */
 const TOUCH=!!window.IS_MOBILE||/[?&]touch=1/.test(location.search);
 if(TOUCH){document.body.classList.add('touch');
