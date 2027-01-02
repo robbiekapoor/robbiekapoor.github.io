@@ -63,6 +63,8 @@ body.touch #c,body.touch #hud{touch-action:none}
 /* smaller readouts on phones so the controls have room */
 body.touch #hud #keysbar,body.touch #hud #compass{display:none!important}
 body.touch #slots span{pointer-events:auto}
+body.touch .ov{align-items:flex-start}
+body.touch #menu #play{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));bottom:auto;left:auto;margin:0;z-index:60;box-shadow:0 4px 18px #000a}
 body.touch #menu,body.touch #help,body.touch #pause,body.touch #win,body.touch #dead{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch}
 @media (max-height:500px){body.touch #hud #radar{transform:scale(.62);transform-origin:top left}
   body.touch #hud #obj{top:140px;transform:scale(.7);transform-origin:top left}
@@ -76,7 +78,6 @@ body.touch #menu,body.touch #help,body.touch #pause,body.touch #win,body.touch #
   body.touch .ov .p{max-height:calc(100vh - 24px)}
   body.touch .ov h1{font-size:40px;margin-bottom:4px}
   body.touch #tagline{display:none}
-  body.touch #menu #play{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:16px;z-index:5;box-shadow:0 4px 18px #000a}
   body.touch #menu h1{font-size:40px}
   body.touch #mlist{grid-template-columns:repeat(3,1fr)}
   body.touch .ov p{font-size:14px;margin-bottom:8px}}
